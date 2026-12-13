@@ -93,6 +93,7 @@ input[type=text]:focus{border-color:#db2777;box-shadow:0 0 0 6px rgba(219,39,119
 .subj.locked{background:linear-gradient(150deg,#6b7280,#9ca3af);cursor:not-allowed;filter:grayscale(.7);opacity:.75}
 .subj.locked:hover{transform:none}
 .subj.done{outline:4px solid #22c55e;outline-offset:2px}
+body.input-locked button,body.input-locked input{pointer-events:none!important}
 </style>
 </head>
 <body>
@@ -110,14 +111,6 @@ input[type=text]:focus{border-color:#db2777;box-shadow:0 0 0 6px rgba(219,39,119
     <div class="err" id="code-err"></div>
   </div>
 
-
-  <div class="card hidden" id="screen-welcome">
-    <div class="trophy">👋</div>
-    <h1 id="welcome-title"></h1>
-    <div class="chips" id="welcome-chips"></div>
-    <p class="sub" id="welcome-msg"></p>
-    <button class="btn" id="welcome-btn"></button>
-  </div>
 
   <div class="card hidden" id="screen-menu">
     <div class="trophy">🎒</div>
@@ -173,9 +166,20 @@ const SUBJ_ICON = {"فارسی":"📖","علوم":"🔬","مطالعات":"🌍"
 
 function fa(n) { return String(n).replace(/[0-9]/g, d => "۰۱۲۳۴۵۶۷۸۹"[d]); }
 function $(id) { return document.getElementById(id); }
+let inputLockedUntil = 0, inputLockTimer = null;
+function lockInput(ms) {
+  inputLockedUntil = Date.now() + (ms || 700);
+  document.body.classList.add("input-locked");
+  clearTimeout(inputLockTimer);
+  inputLockTimer = setTimeout(() => {
+    if (Date.now() >= inputLockedUntil) document.body.classList.remove("input-locked");
+  }, (ms || 700) + 30);
+}
+function inputBlocked() { return Date.now() < inputLockedUntil; }
 function show(id) {
-  ["screen-code","screen-welcome","screen-menu","screen-quiz","screen-result"].forEach(s => $(s).classList.toggle("hidden", s !== id));
+  ["screen-code","screen-menu","screen-quiz","screen-result"].forEach(s => $(s).classList.toggle("hidden", s !== id));
   const card = $(id); card.style.animation = "none"; void card.offsetWidth; card.style.animation = "";
+  lockInput(700);
 }
 function showErr(msg) { const e = $("code-err"); e.textContent = msg; e.style.display = "block"; }
 
@@ -205,6 +209,7 @@ $("start-btn").addEventListener("click", startQuiz);
 $("code-input").addEventListener("keydown", e => { if (e.key === "Enter") startQuiz(); });
 
 async function startQuiz() {
+  if (inputBlocked() || $("start-btn").disabled) return;
   code = $("code-input").value.trim().replace(/[۰-۹]/g, d => "۰۱۲۳۴۵۶۷۸۹".indexOf(d));
   if (!/^\d{4}$/.test(code)) { showErr("کد باید ۴ رقم باشه. دوباره چک کن!"); return; }
   $("start-btn").disabled = true;
@@ -221,17 +226,11 @@ async function startQuiz() {
   studentName = data.name;
   config = data.config || {};
   subjectStatus = data.subjects || {};
-  $("welcome-title").textContent = "سلام " + studentName + "! خوش اومدی 🎉";
-  const wc = $("welcome-chips"); wc.innerHTML = "";
-  SUBJECTS.forEach(s => { const c = document.createElement("span"); c.className = "chip chip-" + s; c.textContent = SUBJ_ICON[s] + " " + s + (config[s] ? "" : " 🔒"); wc.appendChild(c); });
-  $("welcome-msg").innerHTML = "هر درس آزمون جدا داره و ۲۰ سؤاله.<br>برای هر سؤال " + fa(TIME_PER_Q) + " ثانیه وقت داری و نمی‌تونی به سؤال قبلی برگردی!<br>موفق باشی قهرمان 💪";
-  $("welcome-btn").textContent = "انتخاب درس 🎒";
-  show("screen-welcome");
+  showMenu();
 }
-$("welcome-btn").addEventListener("click", showMenu);
 
 function showMenu() {
-  $("menu-title").textContent = studentName + "، کدوم درس؟";
+  $("menu-title").textContent = "سلام " + studentName + "! خوش اومدی 🎉";
   const grid = $("subj-grid"); grid.innerHTML = "";
   SUBJECTS.forEach(s => {
     const st = subjectStatus[s] || {};
@@ -250,13 +249,15 @@ function showMenu() {
 }
 
 async function pickSubject(s) {
+  if (inputBlocked()) return;
   if (!config[s]) return;
+  lockInput(15000);
   const st = subjectStatus[s] || {};
   if (st.finished) { currentSubject = s; showResult({ correct: st.correct, wrong: st.wrong, percent: st.percent }); return; }
   let data;
   try { data = await post({ action: "start", code: code, subject: s }); }
-  catch(e) { const er = $("menu-err"); er.textContent = "اتصال به سرور برقرار نشد 😕 دوباره تلاش کن."; er.style.display = "block"; return; }
-  if (!data.ok) return;
+  catch(e) { lockInput(0); const er = $("menu-err"); er.textContent = "اتصال به سرور برقرار نشد 😕 دوباره تلاش کن."; er.style.display = "block"; return; }
+  if (!data.ok) { lockInput(0); return; }
   currentSubject = s;
   answers = data.answers || {};
   try {
@@ -278,6 +279,7 @@ async function pickSubject(s) {
 
 function renderQuestion() {
   locked = false;
+  lockInput(700);
   const qi = order[pos], q = QUESTIONS[qi];
   const chip = $("subject-chip");
   chip.textContent = SUBJ_ICON[q.subject] + " " + q.subject;
@@ -320,8 +322,10 @@ function updateTimer() {
 
 
 function answer(qi, chosen, btn) {
+  if (btn && inputBlocked()) return;
   if (locked) return;
   locked = true;
+  lockInput(700);
   clearInterval(timerId);
   if (btn) btn.classList.add("picked");
   answers[qi] = chosen;
@@ -368,6 +372,8 @@ function showResult(r) {
   confetti();
 }
 $("result-back").addEventListener("click", async () => {
+  if (inputBlocked()) return;
+  lockInput(15000);
   try {
     const data = await post({ action: "start", code: code });
     if (data.ok) { config = data.config || config; subjectStatus = data.subjects || subjectStatus; }
