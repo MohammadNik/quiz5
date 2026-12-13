@@ -6,7 +6,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <script>
-const APP_VERSION = "20261213081400";
+const APP_VERSION = "20261213081720";
 (function(){try{if(location.search)history.replaceState(null,'',location.pathname);fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(html){var m=html.match(/APP_VERSION\s*=\s*["']([^"']+)["']/);if(!m)return;var remote=m[1];if(remote!==APP_VERSION){var key='app-reloaded:'+location.pathname+':'+remote;if(!sessionStorage.getItem(key)){sessionStorage.setItem(key,'1');location.reload();}}}).catch(function(){});}catch(e){}})();
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
@@ -209,7 +209,7 @@ const sfx={
   pop(){ tone(420,.12,"sine",.25,0,880); },
   tick(){ tone(1100,.05,"square",.07); },
   buzz(){ tone(220,.45,"sawtooth",.16,0,110); },
-  lockedSoft(){ tone(330,.28,"sine",.05,0,220); tone(220,.34,"sine",.04,.13,165); },
+  lockedSoft(){ tone(330,.28,"sine",.15,0,220); tone(220,.34,"sine",.13,.13,165); },
   fanfare(){ [523,659,784,1047,784,1047].forEach((f,i)=>tone(f,.32,"triangle",.24,i*.14)); tone(1319,.6,"sine",.18,.85); }
 };
 function setMascot(e,celebrate){ const m=$("mascot"); if(m){ m.textContent=e; m.classList.toggle("celebrate",!!celebrate); } }
