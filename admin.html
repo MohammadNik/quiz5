@@ -78,6 +78,20 @@ tr.done td{background:#f0fdf4}
 .answers-box .toggle{background:linear-gradient(90deg,#16a34a,#22c55e)}
 .answers-box.on .toggle{background:linear-gradient(90deg,#dc2626,#f97316)}
 .summary{text-align:center;color:#374151;font-size:16px;margin-bottom:16px;line-height:2;font-weight:700}
+
+input[type=text]{width:100%;padding:16px;font-size:19px;font-weight:700;text-align:center;border:3px solid #ddd6fe;border-radius:20px;outline:none;font-family:inherit;background:rgba(255,255,255,.92);color:#4c1d95;transition:border-color .2s,box-shadow .2s}
+input[type=text]:focus{border-color:#db2777;box-shadow:0 0 0 6px rgba(219,39,119,.18)}
+.addrow{display:flex;gap:12px;flex-wrap:wrap}
+.addrow input{flex:1;min-width:200px}
+.addrow .btn{width:auto;margin-top:0;padding:14px 30px}
+.mrow{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid #ede9fe;flex-wrap:wrap}
+.mrow .mname{font-weight:800;color:#312e81;flex:1;min-width:140px}
+.mrow .mcode{font-weight:800;background:#ede9fe;color:#4c1d95;border-radius:999px;padding:4px 16px;direction:ltr}
+.mbtn{padding:9px 20px;font-size:15px;font-weight:800;font-family:inherit;color:#fff;border:none;border-radius:999px;cursor:pointer;box-shadow:0 6px 14px rgba(0,0,0,.2);transition:transform .15s}
+.mbtn:hover{transform:scale(1.05)}.mbtn:active{transform:scale(.95)}.mbtn:disabled{opacity:.55}
+.mbtn.edit{background:linear-gradient(90deg,#2563eb,#06b6d4)}
+.mbtn.del{background:linear-gradient(90deg,#dc2626,#f97316)}
+.mlist{border-radius:18px;box-shadow:inset 0 0 0 1px #e9d5ff;background:rgba(255,255,255,.75);overflow:hidden}
 #screen-admin{width:100%;max-width:860px;margin:auto;display:flex;flex-direction:column;gap:18px}
 #screen-admin .card{margin:0}
 @media(max-width:640px){#screen-admin{gap:0}#screen-admin .card{min-height:auto;border-radius:0}}
@@ -139,6 +153,21 @@ tr.done td{background:#f0fdf4}
         </table>
       </div>
       <div class="err" id="results-err"></div>
+    </div>
+
+    <div class="card">
+      <h2>👥 مدیریت دانش‌آموزان</h2>
+      <p class="sub" style="text-align:right;margin-bottom:14px">اسم دانش‌آموز جدید رو بنویس و اضافه کن؛ کد ورودش خودکار ساخته می‌شه.</p>
+      <div class="addrow">
+        <input type="text" id="new-name" placeholder="نام و نام خانوادگی" autocomplete="off">
+        <button class="btn" id="add-btn">➕ اضافه کن</button>
+      </div>
+      <div class="okmsg" id="manage-ok"></div>
+      <div class="err" id="manage-err"></div>
+      <h2 style="margin-top:26px">🎒 دانش‌آموزان</h2>
+      <div class="mlist" id="manage-students"></div>
+      <h2 style="margin-top:26px">🧪 تست‌ها</h2>
+      <div class="mlist" id="manage-tests"></div>
     </div>
   </div>
 
@@ -290,8 +319,84 @@ function renderStudents(list) {
   students.forEach(s => body.appendChild(adminRow(s)));
   const tbody = $("tests-body"); tbody.innerHTML = "";
   tests.forEach(s => tbody.appendChild(adminRow(s)));
+  renderManage();
 }
 
+
+// ---- Student management ----
+function manageRow(s) {
+  const row = document.createElement("div");
+  row.className = "mrow";
+  const nm = document.createElement("span"); nm.className = "mname"; nm.textContent = s.name;
+  const cd = document.createElement("span"); cd.className = "mcode"; cd.textContent = fa(s.code);
+  const eb = document.createElement("button"); eb.className = "mbtn edit"; eb.textContent = "✏️ ویرایش";
+  eb.addEventListener("click", () => editStudent(s, eb));
+  const db = document.createElement("button"); db.className = "mbtn del"; db.textContent = "🗑️ حذف";
+  db.addEventListener("click", () => deleteStudent(s, db));
+  row.append(nm, cd, eb, db);
+  return row;
+}
+function renderManage() {
+  const st = $("manage-students"), te = $("manage-tests");
+  st.innerHTML = ""; te.innerHTML = "";
+  lastStudents.filter(s => !isTest(s)).forEach(s => st.appendChild(manageRow(s)));
+  lastStudents.filter(isTest).forEach(s => te.appendChild(manageRow(s)));
+}
+async function refreshAll() {
+  const data = await post({ action: "adminResults", key: teacherKey });
+  if (!data.ok) throw new Error("rejected");
+  config = data.config || config;
+  renderSubjects();
+  renderStudents(data.students || []);
+}
+function manageMsg(msg) {
+  hideErr("manage-err");
+  const ok = $("manage-ok"); ok.textContent = msg; ok.style.display = "block";
+}
+$("add-btn").addEventListener("click", addStudent);
+$("new-name").addEventListener("keydown", e => { if (e.key === "Enter") addStudent(); });
+async function addStudent() {
+  const name = $("new-name").value.trim();
+  if (!name) { showErr("manage-err", "اول اسم رو بنویس."); return; }
+  $("add-btn").disabled = true; hideErr("manage-err"); hideErr("manage-ok");
+  try {
+    const data = await post({ action: "addStudent", key: teacherKey, name: name });
+    if (!data.ok) throw new Error("rejected");
+    $("new-name").value = "";
+    if (data.students) renderStudents(data.students); else await refreshAll();
+    manageMsg("«" + data.name + "» اضافه شد ✅ کد ورودش: " + fa(data.code));
+  } catch(e) {
+    showErr("manage-err", "اضافه نشد. دوباره تلاش کن.");
+  } finally { $("add-btn").disabled = false; }
+}
+async function editStudent(s, btn) {
+  const name = prompt("اسم جدید برای «" + s.name + "» (کدش عوض نمی‌شه):", s.name);
+  if (name === null) return;
+  if (!name.trim()) { showErr("manage-err", "اسم نمی‌تونه خالی باشه."); return; }
+  btn.disabled = true; hideErr("manage-err"); hideErr("manage-ok");
+  try {
+    const data = await post({ action: "editStudent", key: teacherKey, code: s.code, name: name.trim() });
+    if (!data.ok) throw new Error("rejected");
+    if (data.students) renderStudents(data.students); else await refreshAll();
+    manageMsg("اسم به «" + data.name + "» تغییر کرد ✅ کدش همونه: " + fa(data.code));
+  } catch(e) {
+    showErr("manage-err", "ویرایش نشد. دوباره تلاش کن.");
+    btn.disabled = false;
+  }
+}
+async function deleteStudent(s, btn) {
+  if (!confirm("«" + s.name + "» حذف بشه؟ نتیجه‌هاش هم پاک می‌شه.")) return;
+  btn.disabled = true; hideErr("manage-err"); hideErr("manage-ok");
+  try {
+    const data = await post({ action: "deleteStudent", key: teacherKey, code: s.code });
+    if (!data.ok) throw new Error("rejected");
+    if (data.students) renderStudents(data.students); else await refreshAll();
+    manageMsg("«" + s.name + "» حذف شد 🗑️");
+  } catch(e) {
+    showErr("manage-err", "حذف نشد. دوباره تلاش کن.");
+    btn.disabled = false;
+  }
+}
 
 // ---- Share view: results WITHOUT student codes ----
 function renderShare() {
@@ -314,6 +419,9 @@ $("share-btn").addEventListener("click", () => {
   // remove codes from DOM entirely while share view is shown
   $("students-body").innerHTML = "";
   $("tests-body").innerHTML = "";
+  $("manage-students").innerHTML = "";
+  $("manage-tests").innerHTML = "";
+  $("manage-ok").style.display = "none";
   $("summary").textContent = "";
   $("screen-admin").classList.add("hidden");
   $("screen-share").classList.remove("hidden");
