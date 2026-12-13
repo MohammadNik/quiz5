@@ -6,8 +6,43 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <script>
-const APP_VERSION = "20261213081720";
+const APP_VERSION = "20261213091600";
 (function(){try{if(location.search)history.replaceState(null,'',location.pathname);fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(html){var m=html.match(/APP_VERSION\s*=\s*["']([^"']+)["']/);if(!m)return;var remote=m[1];if(remote!==APP_VERSION){var key='app-reloaded:'+location.pathname+':'+remote;if(!sessionStorage.getItem(key)){sessionStorage.setItem(key,'1');location.reload();}}}).catch(function(){});}catch(e){}})();
+
+// ---- آموزش ----
+const TEACH_SUBJECTS=[["ریاضی","➗"],["علوم","🔬"],["فارسی","📖"]];
+function showTeach(){
+  const grid=$("teach-grid"); grid.innerHTML="";
+  TEACH_SUBJECTS.forEach(function(pair){
+    const s=pair[0], open=(s==="ریاضی");
+    const b=document.createElement("button");
+    b.className="subj subj-"+s+(open?"":" locked");
+    b.innerHTML='<span class="ic">'+pair[1]+'</span><span class="nm">'+s+'</span><span class="st">'+(open?"🎬 دیدن فیلم‌ها":"🔒 به‌زودی")+"</span>";
+    b.addEventListener("click",function(){
+      if(inputBlocked())return; ensureAudio();
+      if(open){ sfx.chime(); show("screen-math"); } else sfx.lockedSoft();
+    });
+    grid.appendChild(b);
+  });
+  show("screen-teach");
+}
+$("teach-btn").addEventListener("click",function(){ if(inputBlocked())return; ensureAudio(); sfx.chime(); showTeach(); });
+$("teach-back").addEventListener("click",function(){ if(inputBlocked())return; sfx.blip(); showMenu(); });
+$("math-back").addEventListener("click",function(){ if(inputBlocked())return; sfx.blip(); showTeach(); });
+document.querySelectorAll(".vidcard").forEach(function(b){
+  b.addEventListener("click",function(){
+    if(inputBlocked())return; ensureAudio(); sfx.chime();
+    $("video-title").textContent="🎬 "+b.dataset.title;
+    const v=$("video-player"); v.src=b.dataset.video;
+    show("screen-video");
+    v.play().catch(function(){});
+  });
+});
+$("video-back").addEventListener("click",function(){
+  if(inputBlocked())return; sfx.blip();
+  const v=$("video-player"); v.pause(); v.removeAttribute("src"); v.load();
+  show("screen-math");
+});
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>آزمون کلاس پنجم (ب)</title>
@@ -108,6 +143,17 @@ input[type=text]:focus{border-color:#db2777;box-shadow:0 0 0 6px rgba(219,39,119
 .subj-علوم{background:linear-gradient(150deg,#2563eb,#38bdf8)}
 .subj-مطالعات{background:linear-gradient(150deg,#d97706,#fbbf24)}
 .subj-هدیه{background:linear-gradient(150deg,#db2777,#f472b6)}
+.subj-ریاضی{background:linear-gradient(150deg,#7c3aed,#c084fc)}
+.teach-btn{display:block;width:100%;margin-top:18px;border:none;cursor:pointer;font-family:inherit;font-size:24px;font-weight:900;color:#fff;padding:22px;border-radius:26px;background:linear-gradient(135deg,#f59e0b,#ef4444,#ec4899);box-shadow:0 16px 34px rgba(239,68,68,.45);transition:transform .15s;animation:pop .5s cubic-bezier(.2,1.4,.4,1) both;position:relative;overflow:hidden}
+.teach-btn:active{transform:scale(.97)}
+.vidgrid{display:grid;grid-template-columns:1fr;gap:16px;margin-top:8px}
+.vidcard{border:none;cursor:pointer;font-family:inherit;border-radius:26px;padding:26px 16px;color:#fff;text-align:center;background:linear-gradient(150deg,#7c3aed,#db2777);box-shadow:0 16px 34px rgba(124,58,237,.4);transition:transform .15s;animation:pop .5s cubic-bezier(.2,1.4,.4,1) both;position:relative;overflow:hidden}
+.vidcard:active{transform:scale(.97)}
+.vidcard .ic{font-size:54px;display:block;margin-bottom:8px}
+.vidcard .nm{font-size:26px;font-weight:900;display:block}
+.vidcard .st{font-size:15px;font-weight:700;display:block;margin-top:8px;background:rgba(255,255,255,.28);border-radius:999px;padding:5px 10px}
+video.player{width:100%;border-radius:22px;background:#000;box-shadow:0 18px 40px rgba(0,0,0,.45);margin-top:10px}
+.back-btn{display:block;width:100%;margin-top:18px}
 .subj.locked{background:linear-gradient(150deg,#6b7280,#9ca3af);cursor:not-allowed;filter:grayscale(.7);opacity:.75}
 .subj.locked:hover{transform:none}
 .subj.done{outline:4px solid #22c55e;outline-offset:2px}
@@ -148,6 +194,7 @@ body.input-locked button,body.input-locked input{pointer-events:none!important}
     <h1 id="menu-title"></h1>
     <p class="sub">کدوم درس رو می‌خوای آزمون بدی؟<br>هر درس ۲۰ سؤاله و جدا حساب می‌شه.</p>
     <div class="subjgrid" id="subj-grid"></div>
+    <button class="teach-btn" id="teach-btn">🎬 آموزش</button>
     <div class="err" id="menu-err"></div>
   </div>
 
@@ -183,6 +230,31 @@ body.input-locked button,body.input-locked input{pointer-events:none!important}
     <p class="msg" id="result-msg"></p>
     <div class="review hidden" id="review"></div>
     <button class="btn" id="result-back">برگشت به درس‌ها 🎒</button>
+  </div>
+
+  <div class="card hidden" id="screen-teach">
+    <div class="trophy">🎬</div>
+    <h1>آموزش</h1>
+    <p class="sub">کدوم درس رو می‌خوای یاد بگیری؟</p>
+    <div class="subjgrid" id="teach-grid"></div>
+    <button class="btn back-btn" id="teach-back">برگشت 🎒</button>
+  </div>
+
+  <div class="card hidden" id="screen-math">
+    <div class="trophy">➗</div>
+    <h1>آموزش ریاضی</h1>
+    <p class="sub">یکی از فیلم‌ها رو انتخاب کن و ببین 🍿</p>
+    <div class="vidgrid">
+      <button class="vidcard" data-video="https://github.com/MohammadNik/quiz5/releases/download/v1/math-ch1.mp4" data-title="مرور فصل ۱"><span class="ic">🎥</span><span class="nm">مرور فصل ۱</span><span class="st">▶️ پخش فیلم</span></button>
+      <button class="vidcard" data-video="https://github.com/MohammadNik/quiz5/releases/download/v1/math-ch2.mp4" data-title="مرور فصل ۲"><span class="ic">🎥</span><span class="nm">مرور فصل ۲</span><span class="st">▶️ پخش فیلم</span></button>
+    </div>
+    <button class="btn back-btn" id="math-back">برگشت به آموزش 🎬</button>
+  </div>
+
+  <div class="card hidden" id="screen-video">
+    <h1 id="video-title"></h1>
+    <video class="player" id="video-player" controls playsinline preload="metadata"></video>
+    <button class="btn back-btn" id="video-back">برگشت به فیلم‌ها 🎥</button>
   </div>
 
 </div>
@@ -232,7 +304,7 @@ function lockInput(ms) {
 }
 function inputBlocked() { return Date.now() < inputLockedUntil; }
 function show(id) {
-  ["screen-code","screen-menu","screen-quiz","screen-result"].forEach(s => $(s).classList.toggle("hidden", s !== id));
+  ["screen-code","screen-menu","screen-quiz","screen-result","screen-teach","screen-math","screen-video"].forEach(s => $(s).classList.toggle("hidden", s !== id));
   const card = $(id); card.style.animation = "none"; void card.offsetWidth; card.style.animation = "";
   lockInput(700);
 }
