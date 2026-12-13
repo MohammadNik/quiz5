@@ -127,6 +127,17 @@ tr.done td{background:#f0fdf4}
           <tbody id="students-body"></tbody>
         </table>
       </div>
+      <h2 style="margin-top:26px">🧪 تست‌ها</h2>
+      <p class="sub" style="text-align:right;margin-bottom:14px">این‌ها فقط برای تست خودته و تو نمایش برای دانش‌آموزان نمیان.</p>
+      <div class="tablewrap" style="box-shadow:inset 0 0 0 2px #c4b5fd">
+        <table>
+          <thead><tr>
+            <th>نام</th><th>کد</th>
+            <th>📖 فارسی</th><th>🔬 علوم</th><th>🌍 مطالعات</th><th>🌙 هدیه</th>
+          </tr></thead>
+          <tbody id="tests-body"></tbody>
+        </table>
+      </div>
       <div class="err" id="results-err"></div>
     </div>
   </div>
@@ -255,36 +266,43 @@ function cellStatus(st) {
   if (!st.finished) return '<span class="badge doing">وسط آزمون: ' + fa(st.answered) + ' از ۲۰</span>';
   return '<span class="badge done">✅ ' + fa(st.correct) + ' درست، ' + fa(st.wrong) + ' غلط، ' + fa(st.percent) + '٪</span>';
 }
+function isTest(s) { return /^تست(\s|$)/.test(String(s.name || "").trim()); }
+function adminRow(s) {
+  const tr = document.createElement("tr");
+  const allDone = SUBJECTS.every(x => s.subjects && s.subjects[x.name] && s.subjects[x.name].finished);
+  if (allDone) tr.className = "done";
+  tr.innerHTML =
+    '<td class="name">' + s.name + '</td>' +
+    '<td>' + fa(s.code) + '</td>' +
+    SUBJECTS.map(x => '<td>' + cellStatus(s.subjects && s.subjects[x.name]) + '</td>').join("");
+  return tr;
+}
 function renderStudents(list) {
   lastStudents = list;
+  const students = list.filter(s => !isTest(s));
+  const tests = list.filter(isTest);
   const parts = SUBJECTS.map(s => {
-    const done = list.filter(x => x.subjects && x.subjects[s.name] && x.subjects[s.name].finished).length;
+    const done = students.filter(x => x.subjects && x.subjects[s.name] && x.subjects[s.name].finished).length;
     return s.icon + " " + s.name + ": " + fa(done) + " نفر تموم کردن";
   });
-  $("summary").textContent = "از " + fa(list.length) + " نفر — " + parts.join("، ") + ".";
+  $("summary").textContent = "از " + fa(students.length) + " نفر — " + parts.join("، ") + ".";
   const body = $("students-body"); body.innerHTML = "";
-  list.forEach(s => {
-    const tr = document.createElement("tr");
-    const allDone = SUBJECTS.every(x => s.subjects && s.subjects[x.name] && s.subjects[x.name].finished);
-    if (allDone) tr.className = "done";
-    tr.innerHTML =
-      '<td class="name">' + s.name + '</td>' +
-      '<td>' + fa(s.code) + '</td>' +
-      SUBJECTS.map(x => '<td>' + cellStatus(s.subjects && s.subjects[x.name]) + '</td>').join("");
-    body.appendChild(tr);
-  });
+  students.forEach(s => body.appendChild(adminRow(s)));
+  const tbody = $("tests-body"); tbody.innerHTML = "";
+  tests.forEach(s => tbody.appendChild(adminRow(s)));
 }
 
 
 // ---- Share view: results WITHOUT student codes ----
 function renderShare() {
+  const students = lastStudents.filter(s => !isTest(s));
   const parts = SUBJECTS.map(s => {
-    const done = lastStudents.filter(x => x.subjects && x.subjects[s.name] && x.subjects[s.name].finished).length;
+    const done = students.filter(x => x.subjects && x.subjects[s.name] && x.subjects[s.name].finished).length;
     return s.icon + " " + s.name + ": " + fa(done) + " نفر تموم کردن";
   });
-  $("share-summary").textContent = "از " + fa(lastStudents.length) + " نفر — " + parts.join("، ") + ".";
+  $("share-summary").textContent = "از " + fa(students.length) + " نفر — " + parts.join("، ") + ".";
   const body = $("share-body"); body.innerHTML = "";
-  lastStudents.forEach(s => {
+  students.forEach(s => {
     const tr = document.createElement("tr");
     tr.innerHTML = '<td class="name">' + s.name + '</td>' +
       SUBJECTS.map(x => '<td>' + cellStatus(s.subjects && s.subjects[x.name]) + '</td>').join("");
@@ -295,6 +313,7 @@ $("share-btn").addEventListener("click", () => {
   renderShare();
   // remove codes from DOM entirely while share view is shown
   $("students-body").innerHTML = "";
+  $("tests-body").innerHTML = "";
   $("summary").textContent = "";
   $("screen-admin").classList.add("hidden");
   $("screen-share").classList.remove("hidden");
