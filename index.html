@@ -6,7 +6,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <script>
-const APP_VERSION = "20261213095122";
+const APP_VERSION = "20261213095500";
 (function(){try{if(location.search)history.replaceState(null,'',location.pathname);fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(html){var m=html.match(/APP_VERSION\s*=\s*["']([^"']+)["']/);if(!m)return;var remote=m[1];if(remote!==APP_VERSION){var key='app-reloaded:'+location.pathname+':'+remote;if(!sessionStorage.getItem(key)){sessionStorage.setItem(key,'1');location.reload();}}}).catch(function(){});}catch(e){}})();
 
 </script>
@@ -234,6 +234,7 @@ const TIME_PER_Q = 25;
 
 let lastTickSec = -1;
 let code = "", studentName = "", answers = {}, order = [], pos = 0, timerId = null, timeLeft = 0, locked = false;
+function isTestAccount(){ return !!studentName && studentName.indexOf("تست") === 0; }
 let config = {}, subjectStatus = {}, currentSubject = "", included = [], TOTAL = 0;
 let subjectCache = {}; // prefetched start-data per subject (from login)
 const SUBJECTS = ["فارسی","علوم","مطالعات","هدیه"];
@@ -344,6 +345,7 @@ async function startQuiz() {
 function prefetchSubjects() {
   SUBJECTS.forEach(s => {
     if (!config[s] || subjectCache[s]) return;
+    if (isTestAccount() && subjectStatus[s] && subjectStatus[s].finished) return; // تست: ری‌ست فقط با کلیک روی کارت
     const entry = { data: null, promise: null };
     entry.promise = post({ action: "start", code: code, subject: s })
       .then(d => { if (d && d.ok) entry.data = d; return d; })
@@ -372,7 +374,7 @@ function showMenu() {
     b.className = "subj subj-" + s + (!config[s] ? " locked" : st.finished ? " done" : "");
     let status;
     if (!config[s]) status = "🔒 قفل شده";
-    else if (st.finished) status = "✅ تموم شده: " + fa(st.percent) + "٪";
+    else if (st.finished) status = isTestAccount() ? "🔄 دوباره بده (قبلی: " + fa(st.percent) + "٪)" : "✅ تموم شده: " + fa(st.percent) + "٪";
     else if (st.answered > 0) status = "▶️ ادامه: " + fa(st.answered) + " از ۲۰";
     else status = "🚀 شروع آزمون";
     b.innerHTML = '<span class="ic">' + SUBJ_ICON[s] + '</span><span class="nm">' + s + '</span><span class="st">' + status + "</span>";
@@ -387,8 +389,14 @@ async function pickSubject(s) {
   ensureAudio(); if(config[s]) sfx.chime(); else sfx.lockedSoft();
   if (!config[s]) return;
   const st = subjectStatus[s] || {};
+  const retake = !!(st.finished && isTestAccount()); // حساب تست: آزمون تمام‌شده دوباره از اول
+  if (retake) {
+    delete subjectCache[s];
+    try { localStorage.removeItem("quiz5_" + code + "_" + s); } catch(e){}
+    subjectStatus[s] = { answered: 0, finished: false };
+  }
   // instant next screen, no waiting on the server to paint
-  if (st.finished) {
+  if (st.finished && !retake) {
     currentSubject = s;
     showResult({ correct: st.correct, wrong: st.wrong, percent: st.percent });
   } else {
@@ -402,7 +410,7 @@ async function pickSubject(s) {
     else data = await post({ action: "start", code: code, subject: s });
   } catch(e) { data = null; }
   if (!data || !data.ok) {
-    if (st.finished) return; // result already shown from cache
+    if (st.finished && !retake) return; // result already shown from cache
     showMenu();
     const er = $("menu-err"); er.textContent = "اتصال به سرور برقرار نشد 😕 دوباره تلاش کن."; er.style.display = "block";
     return;
@@ -417,7 +425,7 @@ async function pickSubject(s) {
     subjectStatus[s] = Object.assign({}, st, { finished: true }, data.result);
     showResult(data.result, answers); return;
   }
-  if (st.finished) return;
+  if (st.finished && !retake) return;
   included = QUESTIONS.map((q, i) => i).filter(i => QUESTIONS[i].subject === s);
   TOTAL = included.length;
   order = shuffled(included, "quiz5-" + code + "-" + s);
