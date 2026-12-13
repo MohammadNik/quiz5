@@ -107,8 +107,8 @@ tr.done td{background:#f0fdf4}
       <div class="tablewrap">
         <table>
           <thead><tr>
-            <th>نام دانش‌آموز</th><th>کد</th><th>جواب‌داده</th><th>وضعیت</th>
-            <th>درست ✅</th><th>غلط ❌</th><th>درصد 📊</th>
+            <th>نام دانش‌آموز</th><th>کد</th>
+            <th>📖 فارسی</th><th>🔬 علوم</th><th>🌍 مطالعات</th><th>🌙 هدیه</th>
           </tr></thead>
           <tbody id="students-body"></tbody>
         </table>
@@ -124,7 +124,7 @@ const SUBJECTS = [
   { name: "فارسی", icon: "📖" },
   { name: "علوم", icon: "🔬" },
   { name: "مطالعات", icon: "🌍" },
-  { name: "هدیه", icon: "🕌" }
+  { name: "هدیه", icon: "🌙" }
 ];
 let teacherKey = "", config = {};
 
@@ -195,26 +195,26 @@ async function toggleSubject(name, btn) {
   }
 }
 
+function cellStatus(st) {
+  if (!st || (!st.finished && !st.answered)) return '<span class="badge none">شروع نکرده</span>';
+  if (!st.finished) return '<span class="badge doing">وسط آزمون: ' + fa(st.answered) + ' از ۲۰</span>';
+  return '<span class="badge done">✅ ' + fa(st.correct) + ' درست، ' + fa(st.wrong) + ' غلط، ' + fa(st.percent) + '٪</span>';
+}
 function renderStudents(list) {
-  const done = list.filter(s => s.finished).length;
-  const doing = list.filter(s => !s.finished && s.answered > 0).length;
-  $("summary").textContent = "از " + fa(list.length) + " نفر: " + fa(done) + " نفر تموم کردن، " +
-    fa(doing) + " نفر وسط آزمونن، " + fa(list.length - done - doing) + " نفر هنوز شروع نکردن.";
+  const parts = SUBJECTS.map(s => {
+    const done = list.filter(x => x.subjects && x.subjects[s.name] && x.subjects[s.name].finished).length;
+    return s.icon + " " + s.name + ": " + fa(done) + " نفر تموم کردن";
+  });
+  $("summary").textContent = "از " + fa(list.length) + " نفر — " + parts.join("، ") + ".";
   const body = $("students-body"); body.innerHTML = "";
   list.forEach(s => {
     const tr = document.createElement("tr");
-    if (s.finished) tr.className = "done";
-    const badge = s.finished ? '<span class="badge done">تموم شده</span>'
-      : s.answered > 0 ? '<span class="badge doing">وسط آزمون</span>'
-      : '<span class="badge none">شروع نکرده</span>';
+    const allDone = SUBJECTS.every(x => s.subjects && s.subjects[x.name] && s.subjects[x.name].finished);
+    if (allDone) tr.className = "done";
     tr.innerHTML =
       '<td class="name">' + s.name + '</td>' +
       '<td>' + fa(s.code) + '</td>' +
-      '<td>' + fa(s.answered) + '</td>' +
-      '<td>' + badge + '</td>' +
-      '<td>' + (s.correct == null ? "—" : fa(s.correct)) + '</td>' +
-      '<td>' + (s.wrong == null ? "—" : fa(s.wrong)) + '</td>' +
-      '<td>' + (s.percent == null ? "—" : fa(s.percent) + "٪") + '</td>';
+      SUBJECTS.map(x => '<td>' + cellStatus(s.subjects && s.subjects[x.name]) + '</td>').join("");
     body.appendChild(tr);
   });
 }
