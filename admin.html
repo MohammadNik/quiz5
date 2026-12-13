@@ -114,6 +114,7 @@ tr.done td{background:#f0fdf4}
     <div class="card">
       <div class="headrow">
         <h2>📊 نتیجه بچه‌ها</h2>
+        <button class="btn small" id="share-btn">👀 نمایش برای دانش‌آموزان</button>
         <button class="btn small" id="refresh-btn">🔄 تازه‌سازی</button>
       </div>
       <p class="summary" id="summary"></p>
@@ -130,6 +131,23 @@ tr.done td{background:#f0fdf4}
     </div>
   </div>
 
+  <div class="hidden" id="screen-share">
+    <div class="card">
+      <h2>🏆 نتیجه آزمون کلاس پنجم (ب)</h2>
+      <p class="summary" id="share-summary"></p>
+      <div class="tablewrap">
+        <table>
+          <thead><tr>
+            <th>نام دانش‌آموز</th>
+            <th>📖 فارسی</th><th>🔬 علوم</th><th>🌍 مطالعات</th><th>🌙 هدیه</th>
+          </tr></thead>
+          <tbody id="share-body"></tbody>
+        </table>
+      </div>
+      <button class="btn" id="share-back">برگشت به مدیریت 🔐</button>
+    </div>
+  </div>
+
 </div>
 <script>
 const BACKEND_URL = "https://script.google.com/macros/s/AKfycbxug65Oyjrh-tPJhn_vG8vAvrNcCLSrIZmk5wS7PqCTMGj3qvVPe3CmtzLusCQcJIRk0Q/exec";
@@ -139,7 +157,7 @@ const SUBJECTS = [
   { name: "مطالعات", icon: "🌍" },
   { name: "هدیه", icon: "🌙" }
 ];
-let teacherKey = "", config = {};
+let teacherKey = "", config = {}, lastStudents = [];
 
 function fa(n) { return String(n).replace(/[0-9]/g, d => "۰۱۲۳۴۵۶۷۸۹"[d]); }
 function $(id) { return document.getElementById(id); }
@@ -238,6 +256,7 @@ function cellStatus(st) {
   return '<span class="badge done">✅ ' + fa(st.correct) + ' درست، ' + fa(st.wrong) + ' غلط، ' + fa(st.percent) + '٪</span>';
 }
 function renderStudents(list) {
+  lastStudents = list;
   const parts = SUBJECTS.map(s => {
     const done = list.filter(x => x.subjects && x.subjects[s.name] && x.subjects[s.name].finished).length;
     return s.icon + " " + s.name + ": " + fa(done) + " نفر تموم کردن";
@@ -255,6 +274,39 @@ function renderStudents(list) {
     body.appendChild(tr);
   });
 }
+
+
+// ---- Share view: results WITHOUT student codes ----
+function renderShare() {
+  const parts = SUBJECTS.map(s => {
+    const done = lastStudents.filter(x => x.subjects && x.subjects[s.name] && x.subjects[s.name].finished).length;
+    return s.icon + " " + s.name + ": " + fa(done) + " نفر تموم کردن";
+  });
+  $("share-summary").textContent = "از " + fa(lastStudents.length) + " نفر — " + parts.join("، ") + ".";
+  const body = $("share-body"); body.innerHTML = "";
+  lastStudents.forEach(s => {
+    const tr = document.createElement("tr");
+    tr.innerHTML = '<td class="name">' + s.name + '</td>' +
+      SUBJECTS.map(x => '<td>' + cellStatus(s.subjects && s.subjects[x.name]) + '</td>').join("");
+    body.appendChild(tr);
+  });
+}
+$("share-btn").addEventListener("click", () => {
+  renderShare();
+  // remove codes from DOM entirely while share view is shown
+  $("students-body").innerHTML = "";
+  $("summary").textContent = "";
+  $("screen-admin").classList.add("hidden");
+  $("screen-share").classList.remove("hidden");
+  window.scrollTo(0, 0);
+});
+$("share-back").addEventListener("click", () => {
+  $("share-body").innerHTML = "";
+  $("screen-share").classList.add("hidden");
+  $("screen-admin").classList.remove("hidden");
+  renderStudents(lastStudents);
+  window.scrollTo(0, 0);
+});
 
 $("refresh-btn").addEventListener("click", async () => {
   $("refresh-btn").disabled = true; hideErr("results-err");

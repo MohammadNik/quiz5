@@ -105,10 +105,23 @@ input[type=text]:focus{border-color:#db2777;box-shadow:0 0 0 6px rgba(219,39,119
 .subj.locked:hover{transform:none}
 .subj.done{outline:4px solid #22c55e;outline-offset:2px}
 body.input-locked button,body.input-locked input{pointer-events:none!important}
+
+#mute-btn{position:fixed;top:14px;inset-inline-end:14px;z-index:20;width:54px;height:54px;border-radius:50%;border:2px solid rgba(255,255,255,.7);background:rgba(255,255,255,.85);font-size:26px;cursor:pointer;box-shadow:0 10px 24px rgba(0,0,0,.3);transition:transform .15s}
+#mute-btn:active{transform:scale(.9)}
+.mascot{font-size:52px;line-height:1;animation:bob 1.2s ease-in-out infinite alternate;filter:drop-shadow(0 8px 14px rgba(124,58,237,.4))}
+.mascot.celebrate{animation:celebrate .5s ease-in-out infinite alternate}
+@keyframes celebrate{from{transform:translateY(0) rotate(-8deg) scale(1)}to{transform:translateY(-14px) rotate(8deg) scale(1.15)}}
+.btn,.opt,.subj{position:relative;overflow:hidden}
+.ripple{position:absolute;border-radius:50%;background:rgba(255,255,255,.55);transform:scale(0);animation:rip .55s ease-out forwards;pointer-events:none}
+@keyframes rip{to{transform:scale(4);opacity:0}}
+.question.slidein{animation:qin .35s cubic-bezier(.2,1.2,.3,1)}
+.progress>div{background-size:200% 100%;animation:shine 1.6s linear infinite}
+@keyframes shine{from{background-position:0 0}to{background-position:-200% 0}}
 </style>
 </head>
 <body>
 <div class="bg" aria-hidden="true"><span class="blob b1"></span><span class="blob b2"></span><span class="blob b3"></span><span class="blob b4"></span><span class="star s1">⭐</span><span class="star s2">✨</span><span class="star s3">🎈</span><span class="star s4">🚀</span><span class="star s5">🌈</span></div>
+<button id="mute-btn" title="صدا">🔊</button>
 <div class="wrap">
 
   <div class="card" id="screen-code">
@@ -145,7 +158,7 @@ body.input-locked button,body.input-locked input{pointer-events:none!important}
         </svg>
         <div class="tnum" id="timer-text"></div>
       </div>
-      <div class="timertext">ثانیه وقت داری ⏰<br>خوب فکر کن قهرمان!</div>
+      <div class="mascot" id="mascot">🤔</div><div class="timertext">ثانیه وقت داری ⏰<br>خوب فکر کن قهرمان!</div>
     </div>
     <div class="question" id="question-text"></div>
     <div id="options"></div>
@@ -171,10 +184,32 @@ const BACKEND_URL = "https://script.google.com/macros/s/AKfycbxug65Oyjrh-tPJhn_v
 const QUESTIONS = [{"subject": "فارسی", "lesson": 5, "q": "متن درس «چنار و کدوبن» از کیست؟", "options": ["ناصر خسرو", "فردوسی", "سعدی", "حافظ"], "answer": 0}, {"subject": "فارسی", "lesson": 5, "q": "چنار گفت چند ساله است؟", "options": ["صد سال", "دویست سال", "بیست سال", "پنجاه سال"], "answer": 1}, {"subject": "فارسی", "lesson": 5, "q": "بوتهٔ کدو در چند روز از چنار برتر و بلندتر شد؟", "options": ["ده روز", "بیست روز", "سی روز", "یک سال"], "answer": 1}, {"subject": "فارسی", "lesson": 5, "q": "معنی «کاهلی» چیست؟", "options": ["زرنگی", "سستی و تنبلی", "شادی", "قدرت"], "answer": 1}, {"subject": "فارسی", "lesson": 5, "q": "«باد مهرگان» یعنی چه؟", "options": ["باد بهاری", "باد تابستانی", "باد پاییزی", "باد زمستانی"], "answer": 2}, {"subject": "فارسی", "lesson": 5, "q": "حکایت «زیرکی» از کدام کتاب انتخاب و بازنویسی شده است؟", "options": ["گلستان", "جوامع‌الحکایات", "کلیله و دمنه", "شاهنامه"], "answer": 1}, {"subject": "فارسی", "lesson": 5, "q": "حاکم از همهٔ چه کسانی پرسید؟", "options": ["بازرگانان شهر", "طبیبان شهر", "جارچیان شهر", "سربازان شهر"], "answer": 1}, {"subject": "فارسی", "lesson": 6, "q": "شعر «ای ایران» اثر کیست؟", "options": ["حسین گل‌گلاب", "محمد دهریزی", "اسدالله شعبانی", "علی‌اکبر دهخدا"], "answer": 0}, {"subject": "فارسی", "lesson": 6, "q": "معنی «مهر خاوران» در سرود ملی چیست؟", "options": ["ماه مشرق", "خورشید مشرق‌زمین", "ستارهٔ صبح", "نور ماه"], "answer": 1}, {"subject": "فارسی", "lesson": 6, "q": "«پاینده» یعنی چه؟", "options": ["گذرا", "استوار و جاویدان", "ضعیف", "دور"], "answer": 1}, {"subject": "فارسی", "lesson": 6, "q": "خاک ایران از چه چیزی گرامی‌تر است؟", "options": ["از درخت و گل", "از زر و سیم", "از کوه و دشت", "از آب و هوا"], "answer": 1}, {"subject": "فارسی", "lesson": 6, "q": "«عنبر نسیم» یعنی چه؟", "options": ["باد سرد", "خوش‌بو", "پر از گل", "روشن"], "answer": 1}, {"subject": "فارسی", "lesson": 6, "q": "مخالف «خاوران» چیست؟", "options": ["شمال", "جنوب", "باختران", "مشرق"], "answer": 2}, {"subject": "فارسی", "lesson": 6, "q": "«گهر» مخفف چیست؟", "options": ["گوهر", "گل", "گندم", "گردن"], "answer": 0}, {"subject": "فارسی", "lesson": 8, "q": "بیت «چو ایران نباشد، تن من مباد» سرودهٔ کیست؟", "options": ["ناصر خسرو", "فردوسی", "دهخدا", "گل‌گلاب"], "answer": 1}, {"subject": "فارسی", "lesson": 8, "q": "کوروش کدام سلسله را در ایران بنیان نهاد؟", "options": ["ساسانی", "هخامنشی", "صفوی", "قاجار"], "answer": 1}, {"subject": "فارسی", "lesson": 8, "q": "متن درس «آوازی برای وطن» نوشتهٔ کیست؟", "options": ["محمد دهریزی", "اسدالله شعبانی", "محمد میرکیانی", "احمد بهمنیار"], "answer": 0}, {"subject": "فارسی", "lesson": 8, "q": "اسکندر از کدام سمت به ایران حمله کرد؟", "options": ["خاور", "باختر", "شمال", "جنوب"], "answer": 1}, {"subject": "فارسی", "lesson": 8, "q": "معنی «بوم و بر» چیست؟", "options": ["خانه", "سرزمین", "کوه", "دریا"], "answer": 1}, {"subject": "فارسی", "lesson": 8, "q": "آریوبرزن با شمار اندکی از سپاهیان به کجا یورش برد؟", "options": ["سپاه عظیم دشمن", "شهر مقدونیه", "کاخ کوروش", "دریا"], "answer": 0}, {"subject": "علوم", "lesson": 3, "q": "رنگین‌کمان چگونه تشکیل می‌شود؟", "options": ["نور خورشید به ذره‌های آب می‌تابد و به رنگ‌های سازنده‌اش تجزیه می‌شود", "ماه نور خود را به زمین می‌تاباند", "ابرها رنگی می‌شوند", "باد رنگ‌ها را در آسمان پخش می‌کند"], "answer": 0}, {"subject": "علوم", "lesson": 3, "q": "چرا همیشه رنگین‌کمان در آسمان نیست؟", "options": ["چون خورشید همیشه نیست", "چون همیشه رطوبت کافی و ذره‌های آب در هوا وجود ندارد", "چون ابرها جلوی آن را می‌گیرند", "چون باد آن را می‌برد"], "answer": 1}, {"subject": "علوم", "lesson": 3, "q": "برای درست کردن رنگین‌کمان باید کجا بایستیم؟", "options": ["رو به خورشید", "پشت به خورشید", "زیر سایهٔ درخت", "داخل خانه"], "answer": 1}, {"subject": "علوم", "lesson": 3, "q": "نوری که از خورشید به زمین می‌رسد از چه رنگ‌هایی تشکیل شده است؟", "options": ["قرمز، نارنجی، زرد، سبز، آبی، نیلی، بنفش", "فقط قرمز و آبی", "سیاه و سفید", "زرد و سبز و بنفش"], "answer": 0}, {"subject": "علوم", "lesson": 3, "q": "در آزمایشگاه نور را به وسیلهٔ چه چیزی می‌توان تجزیه کرد؟", "options": ["آینه", "منشور", "ذره‌بین", "شیشهٔ رنگی"], "answer": 1}, {"subject": "علوم", "lesson": 3, "q": "کانون عدسی چیست؟", "options": ["نقطه‌ای که نور خورشید در آن جمع می‌شود", "لبهٔ عدسی", "مرکز شیشه", "سایهٔ عدسی"], "answer": 0}, {"subject": "علوم", "lesson": 3, "q": "اگر نقطهٔ نورانی تشکیل‌شده توسط عدسی را مدت طولانی روی کاغذ ثابت نگه داریم چه می‌شود؟", "options": ["کاغذ خیس می‌شود", "کاغذ می‌سوزد", "کاغذ رنگی می‌شود", "هیچ اتفاقی نمی‌افتد"], "answer": 1}, {"subject": "علوم", "lesson": 4, "q": "فسیل‌ها در بین چه سنگ‌هایی محفوظ می‌مانند؟", "options": ["سنگ‌های آذرین", "سنگ‌های رسوبی", "سنگ‌های دگرگونی", "سنگ‌های آتشفشانی"], "answer": 1}, {"subject": "علوم", "lesson": 4, "q": "فسیل چیست؟", "options": ["سنگ‌های قدیمی کوه", "آثار و بقایای به‌جا مانده از گیاهان و جانوران پس از گذشت سال‌ها", "استخوان جانوران امروزی", "رد پای انسان"], "answer": 1}, {"subject": "علوم", "lesson": 4, "q": "چرا از قسمت‌های نرم بدن جانداران فسیل تشکیل نمی‌شود؟", "options": ["چون کوچک‌اند", "چون قسمت‌های نرم بدن با گذشت زمان از بین می‌رود و تجزیه می‌شود", "چون در آب حل می‌شوند", "چون سنگین‌اند"], "answer": 1}, {"subject": "علوم", "lesson": 4, "q": "کدام قسمت‌های بدن جاندار در فسیل باقی می‌ماند؟", "options": ["قسمت‌های نرم", "قسمت‌های سخت مانند استخوان، دندان و صدف", "پوست و مو", "چشم و گوش"], "answer": 1}, {"subject": "علوم", "lesson": 4, "q": "خزندگان بزرگی مانند دایناسورها حدود چند میلیون سال پیش از بین رفتند؟", "options": ["۶۵ میلیون سال", "۱۰ میلیون سال", "۱۰۰ میلیون سال", "۵ میلیون سال"], "answer": 0}, {"subject": "علوم", "lesson": 4, "q": "چرا از جانداران خشکی فسیل کمتری تشکیل می‌شود؟", "options": ["چون در خشکی شرایط رسوب‌گذاری کمتر است و بدن جان‌دار مرده توسط جانداران دیگر خورده یا تجزیه می‌شود", "چون خشکی سرد است", "چون در خشکی سنگ نیست", "چون جانوران خشکی کوچک‌اند"], "answer": 0}, {"subject": "علوم", "lesson": 4, "q": "در بین موجودات زنده تعداد کدام بیشتر از سایر جانداران است؟", "options": ["پرندگان", "حشرات", "ماهی‌ها", "پستانداران"], "answer": 1}, {"subject": "علوم", "lesson": 5, "q": "ماهیچه چگونه باعث حرکت استخوان می‌شود؟", "options": ["وقتی ماهیچه کوتاه می‌شود، استخوانی را که به آن وصل است می‌کشد", "ماهیچه استخوان را هل می‌دهد", "ماهیچه استخوان را می‌چرخاند", "ماهیچه خون را به استخوان می‌رساند"], "answer": 0}, {"subject": "علوم", "lesson": 5, "q": "ماهیچهٔ قلب چه کاری انجام می‌دهد؟", "options": ["غذا را گوارش می‌دهد", "خون را در رگ‌ها به جریان درمی‌آورد", "استخوان را حرکت می‌دهد", "هوا را وارد شش می‌کند"], "answer": 1}, {"subject": "علوم", "lesson": 5, "q": "اسکلت از چه چیزی تشکیل شده است؟", "options": ["مجموع ماهیچه‌ها", "مجموع استخوان‌ها", "مجموع رگ‌ها", "مجموع مفصل‌ها"], "answer": 1}, {"subject": "علوم", "lesson": 5, "q": "تعداد استخوان‌های بدن ما چقدر است؟", "options": ["کمتر از ۱۰۰ عدد", "بیش از ۲۰۰ عدد", "دقیقاً ۵۰ عدد", "بیش از ۵۰۰ عدد"], "answer": 1}, {"subject": "علوم", "lesson": 5, "q": "مفصل چیست؟", "options": ["جایی که دو استخوان به هم وصل شده‌اند", "قسمت نرم بدن", "داخل استخوان", "پوشش روی ماهیچه"], "answer": 0}, {"subject": "علوم", "lesson": 5, "q": "پزشکان سفارش می‌کنند هر فرد روزانه چند لیوان شیر بنوشد؟", "options": ["یک لیوان", "دو لیوان", "سه لیوان", "نیم لیوان"], "answer": 0}, {"subject": "مطالعات", "lesson": 6, "q": "انسان آب شیرین مورد نیاز خود را از چه منابعی به دست می‌آورد؟", "options": ["دریا و اقیانوس", "برف و باران", "چاه و قنات فقط", "رودخانه فقط"], "answer": 1}, {"subject": "مطالعات", "lesson": 6, "q": "قنات چیست؟", "options": ["چاه عمیق", "تونل زیرزمینی که آب در آن خودبه‌خود از مناطق پرآب به نواحی کم‌آب جاری می‌شود", "رودخانهٔ زیرزمینی", "چشمهٔ بزرگ"], "answer": 1}, {"subject": "مطالعات", "lesson": 6, "q": "اولین کسانی که با کندن قنات از آب‌های زیرزمینی استفاده کردند چه کسانی بودند؟", "options": ["رومیان", "ایرانیان", "مصریان", "چینی‌ها"], "answer": 1}, {"subject": "مطالعات", "lesson": 6, "q": "کدام رود ایران به خلیج فارس می‌ریزد؟", "options": ["کارون", "اروندرود", "سفیدرود", "زاینده‌رود"], "answer": 1}, {"subject": "مطالعات", "lesson": 6, "q": "رود کارون از کدام شهر عبور می‌کند؟", "options": ["اصفهان", "اهواز", "تهران", "مشهد"], "answer": 1}, {"subject": "مطالعات", "lesson": 6, "q": "میزان متوسط بارندگی سالانه در ایران چقدر است؟", "options": ["بیشتر از ۵۰۰ میلی‌متر", "کمتر از ۲۵۰ میلی‌متر", "دقیقاً ۱۰۰۰ میلی‌متر", "کمتر از ۵۰ میلی‌متر"], "answer": 1}, {"subject": "مطالعات", "lesson": 6, "q": "مهم‌ترین منبع آب شیرین چیست؟", "options": ["چاه‌ها", "رودها", "دریاها", "قنات‌ها"], "answer": 1}, {"subject": "مطالعات", "lesson": 7, "q": "همهٔ کالاهایی که استفاده می‌کنیم از چه چیزی به دست می‌آیند؟", "options": ["کارخانه‌ها", "منابع طبیعی", "بازار", "معدن فقط"], "answer": 1}, {"subject": "مطالعات", "lesson": 7, "q": "صنایع کارخانه‌ای به چند دسته تقسیم می‌شوند؟", "options": ["صنایع مادر و صنایع مصرفی", "صنایع بزرگ و کوچک", "صنایع شهری و روستایی", "صنایع قدیمی و جدید"], "answer": 0}, {"subject": "مطالعات", "lesson": 7, "q": "مهم‌ترین استان صنعتی ایران که بیشترین صنایع مصرفی را دارد کدام است؟", "options": ["اصفهان", "تهران", "خوزستان", "خراسان"], "answer": 1}, {"subject": "مطالعات", "lesson": 7, "q": "اولین کارخانهٔ ذوب‌آهن ایران در نزدیکی کدام شهر ساخته شده است؟", "options": ["تهران", "اصفهان", "اهواز", "یزد"], "answer": 1}, {"subject": "مطالعات", "lesson": 7, "q": "سنگ‌آهن مورد نیاز کارخانهٔ ذوب‌آهن اصفهان از معادن کدام استان تأمین می‌شود؟", "options": ["اصفهان", "سمنان", "یزد", "تهران"], "answer": 2}, {"subject": "مطالعات", "lesson": 7, "q": "مواد اولیهٔ صنایع مادر از کجا تأمین می‌شود؟", "options": ["از خارج کشور", "از معدن‌ها", "از بازار", "از کارخانه‌های مصرفی"], "answer": 1}, {"subject": "مطالعات", "lesson": 7, "q": "در کارخانه‌های پتروشیمی چه کاری انجام می‌شود؟", "options": ["نفت و گاز به مواد شیمیایی مختلف تبدیل می‌شود", "آهن ذوب می‌شود", "ماشین ساخته می‌شود", "پارچه بافته می‌شود"], "answer": 0}, {"subject": "مطالعات", "lesson": 8, "q": "راه‌های حمل‌ونقل به طور کلی به چند دسته تقسیم می‌شوند؟", "options": ["زمینی، هوایی، آبی", "شهری و روستایی", "داخلی و خارجی", "ریلی و جاده‌ای"], "answer": 0}, {"subject": "مطالعات", "lesson": 8, "q": "به کسی که قطار را هدایت می‌کند چه می‌گویند؟", "options": ["ناخدا", "راهبر قطار یا لوکوموتیوران", "خلبان", "راننده"], "answer": 1}, {"subject": "مطالعات", "lesson": 8, "q": "راه‌آهن سراسری ایران در کنار دریای خزر به کدام بندر مربوط می‌شود؟", "options": ["بندرعباس", "بندر ترکمن", "بندر خرمشهر", "بندر امام خمینی"], "answer": 1}, {"subject": "مطالعات", "lesson": 8, "q": "به کسی که کشتی را هدایت می‌کند چه می‌گویند؟", "options": ["راهبر", "ناخدا یا کاپیتان", "خلبان", "سکاندار"], "answer": 1}, {"subject": "مطالعات", "lesson": 8, "q": "کالاها و خدماتی که از یک کشور به کشورهای دیگر فرستاده می‌شوند چه نام دارند؟", "options": ["واردات", "صادرات", "بازرگانی", "ترانزیت"], "answer": 1}, {"subject": "مطالعات", "lesson": 8, "q": "بخش عمدهٔ صادرات و واردات کشور ایران از طریق کجا صورت می‌گیرد؟", "options": ["فرودگاه‌ها", "بندرها و به وسیلهٔ کشتی‌ها", "راه‌آهن", "جاده‌ها"], "answer": 1}, {"subject": "هدیه", "lesson": 5, "q": "چه کسانی بر پیامبر درود و سلام می‌فرستند؟", "options": ["خدای مهربان، فرشتگان و همهٔ مسلمانان در سراسر زمین", "فقط فرشتگان", "فقط مسلمانان مدینه", "فقط پیامبران"], "answer": 0}, {"subject": "هدیه", "lesson": 5, "q": "نام چه کسی را در تمام نمازهایمان می‌بریم؟", "options": ["حضرت علی", "حضرت محمد", "حضرت ابراهیم", "حضرت موسی"], "answer": 1}, {"subject": "هدیه", "lesson": 5, "q": "پیامبر فرمود نماز چه چیزی است؟", "options": ["نور چشم من", "ستون دین", "کلید بهشت", "بهترین کار"], "answer": 0}, {"subject": "هدیه", "lesson": 5, "q": "به فرمودهٔ پیامبر انجام چه کاری ثواب نماز را هفتاد برابر می‌کند؟", "options": ["وضو گرفتن", "مسواک زدن قبل از نماز", "صدقه دادن", "دعا کردن"], "answer": 1}, {"subject": "هدیه", "lesson": 5, "q": "پیامبر فرمود دانش مانند چیست و کلید آن چیست؟", "options": ["دانش مانند گنج است و کلید آن پرسش است", "دانش مانند نور است و کلید آن خواندن است", "دانش مانند درخت است و کلید آن تلاش است", "دانش مانند آب است و کلید آن تشنگی است"], "answer": 0}, {"subject": "هدیه", "lesson": 5, "q": "چه رفتاری کینه را از بین می‌برد؟", "options": ["خوش‌رویی", "هدیه دادن", "سکوت", "دعا کردن"], "answer": 0}, {"subject": "هدیه", "lesson": 5, "q": "دو مسلمان نباید بیشتر از چند روز با هم قهر باشند؟", "options": ["یک روز", "سه روز", "هفت روز", "ده روز"], "answer": 1}, {"subject": "هدیه", "lesson": 6, "q": "اموال و وسایلی که مربوط به شخص خاصی است چه نام دارد؟", "options": ["اموال عمومی", "اموال شخصی", "اموال دولتی", "اموال مشترک"], "answer": 1}, {"subject": "هدیه", "lesson": 6, "q": "استفاده از اموال شخصی دیگران بدون اجازه چه حکمی دارد؟", "options": ["مکروه است", "حرام است", "اشکالی ندارد", "مستحب است"], "answer": 1}, {"subject": "هدیه", "lesson": 6, "q": "اموال عمومی چیست؟", "options": ["اموالی که متعلق به شخص خاصی نیست و متعلق به همه است", "اموال دولت", "اموال مدرسه", "اموال ثروتمندان"], "answer": 0}, {"subject": "هدیه", "lesson": 6, "q": "کم‌فروشی به چه معناست؟", "options": ["گران فروختن", "فروشنده جنس کمتر تحویل دهد", "دیر تحویل دادن", "جنس خراب فروختن"], "answer": 1}, {"subject": "هدیه", "lesson": 6, "q": "کدام‌یک نمونهٔ وسایل عمومی است؟", "options": ["کیف مدرسه", "نیمکت پارک", "دوچرخهٔ شخصی", "کتاب خودمان"], "answer": 1}, {"subject": "هدیه", "lesson": 6, "q": "در اسلام برداشتن مال دیگران بدون اجازه چه حکمی دارد؟", "options": ["حرام است", "حلال است", "مکروه است", "اشکالی ندارد"], "answer": 0}, {"subject": "هدیه", "lesson": 6, "q": "نیمکت‌های داخل پارک جزء چه اموالی هستند؟", "options": ["اموال شخصی", "اموال عمومی", "اموال دولتی", "اموال هیچ‌کس"], "answer": 1}, {"subject": "هدیه", "lesson": 7, "q": "به فرمودهٔ امام علی (ع) بهترین ماه سال و بهترین شب سال و بهترین روز هفته کدام‌اند؟", "options": ["رمضان، شب قدر، جمعه", "محرم، شب عاشورا، پنجشنبه", "شعبان، شب نیمهٔ شعبان، دوشنبه", "ذی‌الحجه، شب عرفه، شنبه"], "answer": 0}, {"subject": "هدیه", "lesson": 7, "q": "پیامبر خدا سفارش کرده است که خانواده روز جمعه چه کنند؟", "options": ["استراحت کنند", "شادمان کنند", "به مسافرت بروند", "روزه بگیرند"], "answer": 1}, {"subject": "هدیه", "lesson": 7, "q": "خداوند در روز جمعه مؤمنان را به چه چیزی دعوت می‌کند؟", "options": ["نماز جمعه", "دعای کمیل", "زیارت", "صدقه دادن"], "answer": 0}, {"subject": "هدیه", "lesson": 7, "q": "نماز جمعه چند رکعت دارد؟", "options": ["چهار رکعت", "دو رکعت", "سه رکعت", "یک رکعت"], "answer": 1}, {"subject": "هدیه", "lesson": 7, "q": "در دو خطبهٔ نماز جمعه دربارهٔ چه مسائلی صحبت می‌شود؟", "options": ["دربارهٔ دین و اخلاق و اوضاع کشور و جهان اسلام", "فقط دربارهٔ نماز", "دربارهٔ خرید و فروش", "فقط دربارهٔ تاریخ"], "answer": 0}, {"subject": "هدیه", "lesson": 7, "q": "غسل جمعه چگونه است؟", "options": ["اول سر و گردن را می‌شوییم، بعد سمت راست و بعد سمت چپ بدن را", "فقط دست و صورت را می‌شوییم", "اول پاها را می‌شوییم", "بدون ترتیب انجام می‌شود"], "answer": 0}];
 const TIME_PER_Q = 25;
 
+let lastTickSec = -1;
 let code = "", studentName = "", answers = {}, order = [], pos = 0, timerId = null, timeLeft = 0, locked = false;
 let config = {}, subjectStatus = {}, currentSubject = "", included = [], TOTAL = 0;
 const SUBJECTS = ["فارسی","علوم","مطالعات","هدیه"];
 const SUBJ_ICON = {"فارسی":"📖","علوم":"🔬","مطالعات":"🌍","هدیه":"🌙"};
+
+
+// ---- Sound engine (WebAudio, no files) ----
+let audioCtx=null, muted=false;
+try{ muted = localStorage.getItem("quiz5_muted")==="1"; }catch(e){}
+function ensureAudio(){ if(!audioCtx){ try{ audioCtx=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} } if(audioCtx&&audioCtx.state==="suspended") audioCtx.resume(); }
+function tone(f,dur,type,vol,delay,slideTo){ if(muted||!audioCtx) return; const t=audioCtx.currentTime+(delay||0); const o=audioCtx.createOscillator(),g=audioCtx.createGain(); o.type=type||"sine"; o.frequency.setValueAtTime(f,t); if(slideTo) o.frequency.exponentialRampToValueAtTime(slideTo,t+dur); g.gain.setValueAtTime(vol||.18,t); g.gain.exponentialRampToValueAtTime(.0001,t+dur); o.connect(g).connect(audioCtx.destination); o.start(t); o.stop(t+dur+.02); }
+const sfx={
+  blip(){ tone(660,.09,"sine",.15,0,990); },
+  chime(){ [523,659,784].forEach((f,i)=>tone(f,.22,"triangle",.2,i*.09)); },
+  pop(){ tone(420,.12,"sine",.25,0,880); },
+  tick(){ tone(1100,.05,"square",.07); },
+  buzz(){ tone(220,.45,"sawtooth",.16,0,110); },
+  fanfare(){ [523,659,784,1047,784,1047].forEach((f,i)=>tone(f,.32,"triangle",.24,i*.14)); tone(1319,.6,"sine",.18,.85); }
+};
+function setMascot(e,celebrate){ const m=$("mascot"); if(m){ m.textContent=e; m.classList.toggle("celebrate",!!celebrate); } }
+document.addEventListener("pointerdown",ensureAudio,{passive:true});
+$("mute-btn").textContent = muted ? "🔇" : "🔊";
+$("mute-btn").addEventListener("click",()=>{ ensureAudio(); muted=!muted; $("mute-btn").textContent=muted?"🔇":"🔊"; try{localStorage.setItem("quiz5_muted",muted?"1":"0");}catch(e){} if(!muted) sfx.blip(); });
+// ripple on buttons
+document.addEventListener("pointerdown",e=>{ const b=e.target.closest(".btn,.opt,.subj"); if(!b||inputBlocked())return; const r=b.getBoundingClientRect(),s=document.createElement("span"); s.className="ripple"; const d=Math.max(r.width,r.height); s.style.cssText="width:"+d+"px;height:"+d+"px;left:"+(e.clientX-r.left-d/2)+"px;top:"+(e.clientY-r.top-d/2)+"px"; b.appendChild(s); setTimeout(()=>s.remove(),600); },{passive:true});
 
 function fa(n) { return String(n).replace(/[0-9]/g, d => "۰۱۲۳۴۵۶۷۸۹"[d]); }
 function $(id) { return document.getElementById(id); }
@@ -221,6 +256,7 @@ $("start-btn").addEventListener("click", startQuiz);
 $("code-input").addEventListener("keydown", e => { if (e.key === "Enter") startQuiz(); });
 
 async function startQuiz() {
+  ensureAudio(); sfx.blip();
   if (inputBlocked() || $("start-btn").disabled) return;
   code = $("code-input").value.trim().replace(/[۰-۹]/g, d => "۰۱۲۳۴۵۶۷۸۹".indexOf(d));
   if (!/^\d{4}$/.test(code)) { showErr("کد باید ۴ رقم باشه. دوباره چک کن!"); return; }
@@ -262,6 +298,7 @@ function showMenu() {
 
 async function pickSubject(s) {
   if (inputBlocked()) return;
+  ensureAudio(); if(config[s]) sfx.chime(); else sfx.buzz();
   if (!config[s]) return;
   lockInput(15000);
   const st = subjectStatus[s] || {};
@@ -312,7 +349,7 @@ function renderQuestion() {
   chip.className = "chip chip-" + q.subject;
   $("qnum").textContent = "سؤال " + fa(pos + 1) + " از " + fa(TOTAL);
   $("progress-fill").style.width = (pos / TOTAL * 100) + "%";
-  $("question-text").textContent = q.q;
+  const qt=$("question-text"); qt.textContent=q.q; qt.classList.remove("slidein"); void qt.offsetWidth; qt.classList.add("slidein");
   const optIdx = shuffled([0,1,2,3], "quiz5-" + code + "-q" + qi);
   const box = $("options"); box.innerHTML = "";
   optIdx.forEach((oi, k) => {
@@ -329,7 +366,7 @@ function renderQuestion() {
 
 function startTimer(qi) {
   clearInterval(timerId);
-  timeLeft = TIME_PER_Q;
+  timeLeft = TIME_PER_Q; lastTickSec = -1; setMascot("🤔");
   updateTimer();
   timerId = setInterval(() => {
     timeLeft -= 0.1;
@@ -338,6 +375,7 @@ function startTimer(qi) {
   }, 100);
 }
 function updateTimer() {
+  const sec=Math.ceil(timeLeft); if(sec<=5&&sec>=1&&sec!==lastTickSec){ lastTickSec=sec; sfx.tick(); setMascot("😬"); }
   $("timer-text").textContent = fa(Math.ceil(timeLeft));
   const frac = Math.max(0, timeLeft / TIME_PER_Q);
   const arc = $("timer-arc");
@@ -353,7 +391,7 @@ function answer(qi, chosen, btn) {
   locked = true;
   lockInput(700);
   clearInterval(timerId);
-  if (btn) btn.classList.add("picked");
+  if (btn) { btn.classList.add("picked"); sfx.pop(); setMascot("😄",true); } else { sfx.buzz(); setMascot("😅"); }
   answers[qi] = chosen;
   saveRemote();
   setTimeout(() => {
@@ -421,12 +459,14 @@ function showResult(r, reviewAnswers) {
   $("review").classList.toggle("hidden", !showRev);
   $("screen-result").classList.toggle("review-on", showRev);
   if (showRev) renderReview(reviewAnswers);
+  sfx.fanfare();
   show("screen-result");
   window.scrollTo(0, 0);
   confetti();
 }
 $("result-back").addEventListener("click", async () => {
   if (inputBlocked()) return;
+  sfx.blip();
   lockInput(15000);
   try {
     const data = await post({ action: "start", code: code });
