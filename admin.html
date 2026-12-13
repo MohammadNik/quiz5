@@ -70,6 +70,13 @@ tr.done td{background:#f0fdf4}
 .badge.done{background:#bbf7d0;color:#166534}
 .badge.doing{background:#fef08a;color:#854d0e}
 .badge.none{background:#e5e7eb;color:#6b7280}
+.answers-box{margin-top:18px;border:3px dashed #c4b5fd;border-radius:20px;padding:16px;background:rgba(255,255,255,.65);text-align:center}
+.answers-box .ttl{font-size:19px;font-weight:900;color:#312e81;margin-bottom:6px}
+.answers-box .desc{color:#374151;font-weight:600;line-height:1.9;margin-bottom:12px}
+.answers-box .state{font-weight:900;margin-bottom:12px}
+.answers-box.on{border-color:#22c55e;background:#f0fdf4}
+.answers-box .toggle{background:linear-gradient(90deg,#16a34a,#22c55e)}
+.answers-box.on .toggle{background:linear-gradient(90deg,#dc2626,#f97316)}
 .summary{text-align:center;color:#374151;font-size:16px;margin-bottom:16px;line-height:2;font-weight:700}
 #screen-admin{width:100%;max-width:860px;margin:auto;display:flex;flex-direction:column;gap:18px}
 #screen-admin .card{margin:0}
@@ -94,6 +101,12 @@ tr.done td{background:#f0fdf4}
       <h2>📚 درس‌های آزمون</h2>
       <p class="sub" style="text-align:right;margin-bottom:14px">درس قفل‌شده تو آزمون بچه‌ها نمیاد. الان فارسی و هدیه قفلن، علوم و مطالعات بازن.</p>
       <div class="subjects" id="subjects"></div>
+      <div class="answers-box" id="answers-box">
+        <div class="ttl">👀 نمایش جواب‌ها به دانش‌آموز بعد از آزمون</div>
+        <div class="desc">وقتی روشنش کنی، بچه‌ها تو صفحه نتیجه می‌بینن هر سؤال رو درست زدن یا غلط و جواب درست چیه. تا وقتی خاموشه فقط تعداد درست و غلط و درصد رو می‌بینن.</div>
+        <div class="state" id="answers-state"></div>
+        <button class="toggle" id="answers-toggle"></button>
+      </div>
       <div class="okmsg" id="config-ok"></div>
       <div class="err" id="config-err"></div>
     </div>
@@ -158,7 +171,31 @@ async function login() {
   } finally { $("login-btn").disabled = false; }
 }
 
+function renderAnswersToggle() {
+  const on = !!config.showAnswers;
+  $("answers-box").classList.toggle("on", on);
+  $("answers-state").textContent = on ? "الان روشنه ✅ بچه‌ها جواب‌ها رو می‌بینن" : "الان خاموشه 🔒 بچه‌ها جواب‌ها رو نمی‌بینن";
+  $("answers-toggle").textContent = on ? "خاموش کن 🙈" : "روشن کن 👀";
+}
+$("answers-toggle").addEventListener("click", async () => {
+  const btn = $("answers-toggle");
+  btn.disabled = true; hideErr("config-err"); hideErr("config-ok");
+  const next = Object.assign({}, config);
+  next.showAnswers = !next.showAnswers;
+  try {
+    const data = await post({ action: "setConfig", key: teacherKey, config: next });
+    if (!data.ok) throw new Error("rejected");
+    config = data.config;
+    renderSubjects();
+    const ok = $("config-ok");
+    ok.textContent = config.showAnswers ? "نمایش جواب‌ها روشن شد 👀" : "نمایش جواب‌ها خاموش شد 🙈";
+    ok.style.display = "block";
+  } catch(e) {
+    showErr("config-err", "ذخیره نشد. دوباره تلاش کن.");
+  } finally { btn.disabled = false; }
+});
 function renderSubjects() {
+  renderAnswersToggle();
   const box = $("subjects"); box.innerHTML = "";
   SUBJECTS.forEach(s => {
     const open = !!config[s.name];

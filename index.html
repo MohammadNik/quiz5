@@ -74,6 +74,17 @@ input[type=text]:focus{border-color:#db2777;box-shadow:0 0 0 6px rgba(219,39,119
 .stat.ok{background:linear-gradient(160deg,#bbf7d0,#4ade80);color:#14532d}
 .stat.bad{background:linear-gradient(160deg,#fecaca,#f87171);color:#7f1d1d}
 .stat.pct{background:linear-gradient(160deg,#bfdbfe,#60a5fa);color:#1e3a8a}
+#screen-result.review-on{justify-content:flex-start}
+.review{margin:6px 0 22px;text-align:right}
+.review h2{text-align:center;font-size:clamp(20px,5.5vw,26px);font-weight:900;color:#312e81;margin-bottom:14px}
+.rev-item{background:rgba(255,255,255,.75);border:2px solid #ede9fe;border-radius:18px;padding:14px 16px;margin-bottom:12px;line-height:1.9}
+.rev-item.ok{border-color:#86efac;background:#f0fdf4}
+.rev-item.bad{border-color:#fca5a5;background:#fef2f2}
+.rev-q{font-weight:800;color:#1e1b4b;font-size:17px}
+.rev-mine{font-weight:700}
+.rev-mine.ok{color:#15803d}
+.rev-mine.bad{color:#b91c1c}
+.rev-correct{font-weight:800;color:#15803d}
 .msg{text-align:center;font-size:clamp(18px,5vw,22px);font-weight:700;line-height:2;color:#374151}
 .confetti{position:fixed;inset:0;pointer-events:none;z-index:5;overflow:hidden}
 .confetti i{position:absolute;top:-4vh;border-radius:3px;animation:fall linear forwards}
@@ -150,6 +161,7 @@ body.input-locked button,body.input-locked input{pointer-events:none!important}
       <div class="stat pct"><div class="num" id="r-percent"></div><div class="lbl">درصد 📊</div></div>
     </div>
     <p class="msg" id="result-msg"></p>
+    <div class="review hidden" id="review"></div>
     <button class="btn" id="result-back">برگشت به درس‌ها 🎒</button>
   </div>
 
@@ -253,7 +265,20 @@ async function pickSubject(s) {
   if (!config[s]) return;
   lockInput(15000);
   const st = subjectStatus[s] || {};
-  if (st.finished) { currentSubject = s; showResult({ correct: st.correct, wrong: st.wrong, percent: st.percent }); return; }
+  if (st.finished) {
+    currentSubject = s;
+    try {
+      const d = await post({ action: "start", code: code, subject: s });
+      if (d.ok) {
+        if (d.config) config = d.config;
+        answers = d.answers || {};
+        showResult(d.result || { correct: st.correct, wrong: st.wrong, percent: st.percent }, answers);
+        return;
+      }
+    } catch(e) {}
+    showResult({ correct: st.correct, wrong: st.wrong, percent: st.percent });
+    return;
+  }
   let data;
   try { data = await post({ action: "start", code: code, subject: s }); }
   catch(e) { lockInput(0); const er = $("menu-err"); er.textContent = "اتصال به سرور برقرار نشد 😕 دوباره تلاش کن."; er.style.display = "block"; return; }
@@ -264,9 +289,10 @@ async function pickSubject(s) {
     const local = JSON.parse(localStorage.getItem("quiz5_" + code + "_" + s) || "{}");
     for (const k in local) if (!(k in answers)) answers[k] = local[k];
   } catch(e){}
+  if (data.config) config = data.config;
   if (data.finished && data.result) {
     subjectStatus[s] = Object.assign({}, st, { finished: true }, data.result);
-    showResult(data.result); return;
+    showResult(data.result, answers); return;
   }
   included = QUESTIONS.map((q, i) => i).filter(i => QUESTIONS[i].subject === s);
   TOTAL = included.length;
@@ -347,18 +373,41 @@ async function finishQuiz() {
   try {
     const data = await post({ action: "finish", code: code, subject: currentSubject, answers: answers, correct: correct, wrong: wrong, percent: percent });
     if (data.ok && data.result) {
+      if (data.config) config = data.config;
       subjectStatus[currentSubject] = { answered: TOTAL, finished: true, correct: data.result.correct, wrong: data.result.wrong, percent: data.result.percent };
-      showResult(data.result); return;
+      showResult(data.result, answers); return;
     }
     throw new Error("finish rejected");
   } catch(e) {
     saveLocal();
     subjectStatus[currentSubject] = { answered: TOTAL, finished: true, correct: correct, wrong: wrong, percent: percent };
-    showResult(result);
+    showResult(result, answers);
   }
 }
 
-function showResult(r) {
+function renderReview(ans) {
+  const box = $("review"); box.innerHTML = "";
+  const h = document.createElement("h2"); h.textContent = "📝 جواب سؤال‌ها"; box.appendChild(h);
+  const idxs = QUESTIONS.map((q, i) => i).filter(i => QUESTIONS[i].subject === currentSubject);
+  idxs.forEach((qi, n) => {
+    const q = QUESTIONS[qi];
+    const chosen = ans ? ans[qi] : undefined;
+    const isOk = chosen === q.answer;
+    const div = document.createElement("div");
+    div.className = "rev-item " + (isOk ? "ok" : "bad");
+    const qd = document.createElement("div"); qd.className = "rev-q";
+    qd.textContent = fa(n + 1) + ". " + q.q;
+    const mine = document.createElement("div"); mine.className = "rev-mine " + (isOk ? "ok" : "bad");
+    mine.textContent = (chosen === undefined || chosen === -1)
+      ? "جواب تو: جواب ندادی ⏰ ❌ غلط"
+      : "جواب تو: " + q.options[chosen] + (isOk ? " ✅ درست" : " ❌ غلط");
+    const corr = document.createElement("div"); corr.className = "rev-correct";
+    corr.textContent = "جواب درست: " + q.options[q.answer] + " ✅";
+    div.appendChild(qd); div.appendChild(mine); div.appendChild(corr);
+    box.appendChild(div);
+  });
+}
+function showResult(r, reviewAnswers) {
   $("result-name").textContent = studentName + " — آزمون " + currentSubject + " " + SUBJ_ICON[currentSubject];
   $("r-correct").textContent = fa(r.correct);
   $("r-wrong").textContent = fa(r.wrong);
@@ -368,7 +417,12 @@ function showResult(r) {
     r.percent >= 70 ? "خیلی خوب بود! آفرین 👏" :
     r.percent >= 50 ? "خوب بود، دفعه بعد بهتر هم می‌شی 💪" :
     "اشکالی نداره، بیشتر تمرین کن تا دفعه بعد بترکونی 🌱";
+  const showRev = !!(config && config.showAnswers && reviewAnswers);
+  $("review").classList.toggle("hidden", !showRev);
+  $("screen-result").classList.toggle("review-on", showRev);
+  if (showRev) renderReview(reviewAnswers);
   show("screen-result");
+  window.scrollTo(0, 0);
   confetti();
 }
 $("result-back").addEventListener("click", async () => {
