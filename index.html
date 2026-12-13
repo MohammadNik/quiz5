@@ -4,78 +4,84 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>آزمون کلاس پنجم (ب)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;700;800;900&display=swap" rel="stylesheet">
 <style>
-  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-  body {
-    font-family: Tahoma, "Segoe UI", sans-serif;
-    min-height: 100vh;
-    background: linear-gradient(135deg, #1e3a8a 0%, #6d28d9 45%, #db2777 100%);
-    background-attachment: fixed;
-    color: #1f2937;
-    display: flex; align-items: flex-start; justify-content: center;
-    padding: 18px 12px 40px;
-  }
-  .wrap { width: 100%; max-width: 560px; }
-  .card {
-    background: #fff; border-radius: 24px; padding: 26px 22px;
-    box-shadow: 0 20px 50px rgba(0,0,0,.35);
-    animation: pop .35s ease;
-  }
-  @keyframes pop { from { opacity:0; transform: translateY(14px) scale(.98);} to {opacity:1; transform:none;} }
-  h1 { font-size: 26px; text-align: center; color: #4c1d95; margin-bottom: 6px; }
-  .sub { text-align: center; color: #6b7280; font-size: 15px; margin-bottom: 20px; line-height: 1.9; }
-  .trophy { font-size: 54px; text-align: center; margin-bottom: 8px; animation: bounce 1.2s ease infinite alternate; }
-  @keyframes bounce { from { transform: translateY(0);} to { transform: translateY(-8px);} }
-  input[type=text] {
-    width: 100%; padding: 16px; font-size: 26px; text-align: center;
-    letter-spacing: 6px; border: 3px solid #ddd6fe; border-radius: 16px;
-    outline: none; font-family: inherit; direction: ltr;
-  }
-  input[type=text]:focus { border-color: #7c3aed; }
-  .btn {
-    width: 100%; padding: 16px; margin-top: 16px; font-size: 20px; font-weight: bold;
-    font-family: inherit; color: #fff; border: none; border-radius: 16px; cursor: pointer;
-    background: linear-gradient(90deg, #7c3aed, #db2777);
-    box-shadow: 0 8px 20px rgba(124,58,237,.4); transition: transform .1s;
-  }
-  .btn:active { transform: scale(.97); }
-  .btn:disabled { opacity: .55; }
-  .err {
-    display: none; background: #fef2f2; color: #b91c1c; border: 2px solid #fecaca;
-    border-radius: 14px; padding: 12px; margin-top: 14px; text-align: center; font-size: 15px; line-height: 1.9;
-  }
-  .topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
-  .chip { padding: 6px 16px; border-radius: 999px; color: #fff; font-weight: bold; font-size: 15px; }
-  .chip-فارسی { background: #059669; } .chip-علوم { background: #2563eb; }
-  .chip-مطالعات { background: #d97706; } .chip-هدیه { background: #db2777; }
-  .qnum { color: #6b7280; font-size: 15px; font-weight: bold; }
-  .progress { height: 12px; background: #e5e7eb; border-radius: 999px; overflow: hidden; margin-bottom: 8px; }
-  .progress > div { height: 100%; background: linear-gradient(90deg,#22c55e,#16a34a); border-radius: 999px; transition: width .3s; }
-  .timerbar { height: 10px; background: #fee2e2; border-radius: 999px; overflow: hidden; margin-bottom: 18px; }
-  .timerbar > div { height: 100%; background: #ef4444; border-radius: 999px; }
-  .timertext { text-align: center; font-size: 15px; color: #b91c1c; font-weight: bold; margin-bottom: 6px; }
-  .question { font-size: 21px; font-weight: bold; line-height: 2; margin-bottom: 20px; }
-  .opt {
-    display: block; width: 100%; text-align: right; padding: 15px 18px; margin-bottom: 12px;
-    font-size: 18px; font-family: inherit; line-height: 1.8; cursor: pointer;
-    background: #f5f3ff; border: 3px solid #ddd6fe; border-radius: 16px; transition: all .12s;
-  }
-  .opt:hover { border-color: #7c3aed; background: #ede9fe; }
-  .opt:active { transform: scale(.98); }
-  .opt.picked { background: #7c3aed; color: #fff; border-color: #7c3aed; }
-  .name { text-align: center; font-size: 22px; font-weight: bold; color: #4c1d95; margin-bottom: 18px; }
-  .stats { display: flex; gap: 12px; margin-bottom: 18px; }
-  .stat { flex: 1; border-radius: 18px; padding: 18px 6px; text-align: center; }
-  .stat .num { font-size: 38px; font-weight: bold; }
-  .stat .lbl { font-size: 15px; margin-top: 4px; }
-  .stat.ok { background: #dcfce7; color: #166534; }
-  .stat.bad { background: #fee2e2; color: #991b1b; }
-  .stat.pct { background: #dbeafe; color: #1e40af; }
-  .msg { text-align: center; font-size: 18px; line-height: 2; color: #374151; }
-  .hidden { display: none !important; }
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{font-family:"Vazirmatn",Tahoma,"Segoe UI",system-ui,sans-serif;min-height:100dvh;color:#1e1b4b;overflow-x:hidden;background:linear-gradient(160deg,#312e81 0%,#6d28d9 38%,#db2777 72%,#f59e0b 115%);background-attachment:fixed}
+.bg{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:0}
+.blob{position:absolute;border-radius:50%;filter:blur(50px);opacity:.55;animation:float 9s ease-in-out infinite alternate}
+.b1{width:55vmax;height:55vmax;background:#38bdf8;top:-22vmax;inset-inline-start:-18vmax}
+.b2{width:48vmax;height:48vmax;background:#f472b6;bottom:-20vmax;inset-inline-end:-14vmax;animation-delay:-3s}
+.b3{width:34vmax;height:34vmax;background:#a78bfa;top:38%;inset-inline-start:-16vmax;animation-delay:-5s}
+.b4{width:30vmax;height:30vmax;background:#fbbf24;top:12%;inset-inline-end:-12vmax;opacity:.4;animation-delay:-7s}
+@keyframes float{from{transform:translateY(-3vh) scale(1)}to{transform:translateY(4vh) scale(1.12)}}
+.star{position:absolute;font-size:clamp(22px,5vw,38px);opacity:.85;animation:bob 3.4s ease-in-out infinite alternate;filter:drop-shadow(0 6px 12px rgba(0,0,0,.3))}
+.s1{top:6%;inset-inline-start:7%}.s2{top:14%;inset-inline-end:9%;animation-delay:-1s}.s3{bottom:10%;inset-inline-start:6%;animation-delay:-2s}.s4{bottom:16%;inset-inline-end:7%;animation-delay:-.5s}.s5{top:46%;inset-inline-end:3%;animation-delay:-2.6s}
+@keyframes bob{from{transform:translateY(0) rotate(-6deg)}to{transform:translateY(-16px) rotate(8deg)}}
+.wrap{position:relative;z-index:1;width:100%;min-height:100dvh;display:flex;align-items:stretch;justify-content:center;padding:clamp(10px,2.5vmin,28px)}
+.card{width:100%;max-width:640px;margin:auto;background:rgba(255,255,255,.86);backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);border:1px solid rgba(255,255,255,.65);border-radius:clamp(24px,5vw,36px);padding:clamp(22px,5vmin,44px) clamp(18px,5vw,40px);box-shadow:0 30px 80px rgba(30,10,80,.45),inset 0 1px 0 #fff;animation:pop .45s cubic-bezier(.2,1.4,.4,1)}
+@keyframes pop{from{opacity:0;transform:translateY(26px) scale(.97)}to{opacity:1;transform:none}}
+@media(max-width:640px){.wrap{padding:0}.card{max-width:none;min-height:100dvh;border-radius:0;border:none;display:flex;flex-direction:column;justify-content:center;padding:28px 20px calc(28px + env(safe-area-inset-bottom))}}
+h1{font-size:clamp(26px,6.5vw,38px);font-weight:900;text-align:center;background:linear-gradient(90deg,#6d28d9,#db2777);-webkit-background-clip:text;background-clip:text;color:transparent;margin-bottom:8px;line-height:1.5}
+.sub{text-align:center;color:#4b5563;font-size:clamp(15px,4vw,18px);margin-bottom:24px;line-height:2.1;font-weight:500}
+.btn{width:100%;padding:18px;margin-top:18px;font-size:clamp(19px,5vw,23px);font-weight:800;font-family:inherit;color:#fff;border:none;border-radius:20px;cursor:pointer;background:linear-gradient(90deg,#7c3aed,#db2777,#f59e0b);background-size:180% 100%;box-shadow:0 14px 32px rgba(219,39,119,.45);transition:transform .15s,box-shadow .15s,background-position .4s}
+.btn:hover{background-position:90% 0;transform:translateY(-2px);box-shadow:0 18px 38px rgba(219,39,119,.55)}
+.btn:active{transform:scale(.97)}
+.btn:disabled{opacity:.55;transform:none}
+.err{display:none;background:#fef2f2;color:#b91c1c;border:2px solid #fecaca;border-radius:16px;padding:13px;margin-top:16px;text-align:center;font-size:16px;line-height:1.9;font-weight:600;animation:shake .4s}
+@keyframes shake{0%,100%{transform:none}25%{transform:translateX(6px)}75%{transform:translateX(-6px)}}
+.hidden{display:none!important}
+
+.trophy{font-size:clamp(64px,17vw,92px);text-align:center;margin-bottom:6px;animation:bob 1.6s ease-in-out infinite alternate;filter:drop-shadow(0 14px 22px rgba(124,58,237,.4))}
+input[type=text]{width:100%;padding:20px 12px;font-size:clamp(30px,9vw,42px);font-weight:800;text-align:center;letter-spacing:14px;text-indent:14px;border:3px solid #ddd6fe;border-radius:22px;outline:none;font-family:inherit;direction:ltr;background:rgba(255,255,255,.9);color:#4c1d95;transition:border-color .2s,box-shadow .2s}
+input[type=text]:focus{border-color:#db2777;box-shadow:0 0 0 6px rgba(219,39,119,.18)}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px}
+.chip{padding:8px 20px;border-radius:999px;color:#fff;font-weight:800;font-size:16px;box-shadow:0 8px 18px rgba(0,0,0,.22)}
+.chip-فارسی{background:linear-gradient(90deg,#059669,#34d399)}.chip-علوم{background:linear-gradient(90deg,#2563eb,#38bdf8)}
+.chip-مطالعات{background:linear-gradient(90deg,#d97706,#fbbf24)}.chip-هدیه{background:linear-gradient(90deg,#db2777,#f472b6)}
+.qnum{color:#6d28d9;font-size:16px;font-weight:800;background:#ede9fe;padding:8px 16px;border-radius:999px}
+.progress{height:16px;background:rgba(109,40,217,.14);border-radius:999px;overflow:hidden;margin-bottom:18px;box-shadow:inset 0 2px 5px rgba(0,0,0,.12)}
+.progress>div{height:100%;width:0;background:linear-gradient(90deg,#22c55e,#84cc16,#facc15);border-radius:999px;transition:width .5s cubic-bezier(.2,1,.3,1);box-shadow:0 0 14px rgba(34,197,94,.7)}
+.timerwrap{display:flex;align-items:center;justify-content:center;gap:14px;margin-bottom:20px}
+.ring{position:relative;width:84px;height:84px;flex:none}
+.ring svg{transform:rotate(-90deg)}
+.ring .track{stroke:rgba(109,40,217,.15)}
+.ring .arc{stroke:#22c55e;stroke-linecap:round;transition:stroke-dashoffset .12s linear,stroke .3s}
+.ring .tnum{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:27px;font-weight:900;color:#4c1d95}
+.ring.low .tnum{color:#dc2626;animation:pulse .5s infinite alternate}
+@keyframes pulse{from{transform:scale(1)}to{transform:scale(1.18)}}
+.timertext{font-size:17px;color:#6d28d9;font-weight:700}
+.question{font-size:clamp(21px,5.6vw,27px);font-weight:800;line-height:2;margin-bottom:24px;color:#1e1b4b;animation:qin .35s ease}
+@keyframes qin{from{opacity:0;transform:translateX(-18px)}to{opacity:1;transform:none}}
+.opt{display:flex;align-items:center;gap:14px;width:100%;text-align:right;padding:17px 18px;margin-bottom:14px;font-size:clamp(17px,4.6vw,20px);font-weight:600;font-family:inherit;line-height:1.9;cursor:pointer;color:#312e81;background:rgba(255,255,255,.92);border:3px solid #e9d5ff;border-radius:20px;box-shadow:0 6px 16px rgba(109,40,217,.12);transition:transform .15s,border-color .15s,background .15s,box-shadow .15s;animation:qin .35s ease both}
+.opt:nth-child(2){animation-delay:.05s}.opt:nth-child(3){animation-delay:.1s}.opt:nth-child(4){animation-delay:.15s}
+.opt:hover{border-color:#a855f7;background:#faf5ff;transform:translateY(-3px) scale(1.01);box-shadow:0 14px 26px rgba(168,85,247,.28)}
+.opt:active{transform:scale(.97)}
+.opt .badge{flex:none;width:42px;height:42px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:19px;color:#fff;background:linear-gradient(135deg,#8b5cf6,#db2777);box-shadow:0 6px 14px rgba(219,39,119,.4)}
+.opt:nth-child(2) .badge{background:linear-gradient(135deg,#2563eb,#38bdf8)}
+.opt:nth-child(3) .badge{background:linear-gradient(135deg,#059669,#34d399)}
+.opt:nth-child(4) .badge{background:linear-gradient(135deg,#d97706,#fbbf24)}
+.opt.picked{background:linear-gradient(90deg,#7c3aed,#db2777);color:#fff;border-color:transparent;transform:scale(1.02)}
+.chips{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:6px 0 20px}
+.chips .chip{font-size:17px;padding:10px 24px}
+.name{text-align:center;font-size:clamp(22px,6vw,30px);font-weight:900;color:#4c1d95;margin-bottom:22px}
+.stats{display:flex;gap:12px;margin-bottom:22px}
+.stat{flex:1;border-radius:24px;padding:22px 6px;text-align:center;box-shadow:0 12px 26px rgba(0,0,0,.14);animation:pop .5s cubic-bezier(.2,1.4,.4,1) both}
+.stat:nth-child(2){animation-delay:.12s}.stat:nth-child(3){animation-delay:.24s}
+.stat .num{font-size:clamp(34px,10vw,48px);font-weight:900}
+.stat .lbl{font-size:16px;margin-top:4px;font-weight:700}
+.stat.ok{background:linear-gradient(160deg,#bbf7d0,#4ade80);color:#14532d}
+.stat.bad{background:linear-gradient(160deg,#fecaca,#f87171);color:#7f1d1d}
+.stat.pct{background:linear-gradient(160deg,#bfdbfe,#60a5fa);color:#1e3a8a}
+.msg{text-align:center;font-size:clamp(18px,5vw,22px);font-weight:700;line-height:2;color:#374151}
+.confetti{position:fixed;inset:0;pointer-events:none;z-index:5;overflow:hidden}
+.confetti i{position:absolute;top:-4vh;border-radius:3px;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(112vh) rotate(720deg)}}
 </style>
 </head>
 <body>
+<div class="bg" aria-hidden="true"><span class="blob b1"></span><span class="blob b2"></span><span class="blob b3"></span><span class="blob b4"></span><span class="star s1">⭐</span><span class="star s2">✨</span><span class="star s3">🎈</span><span class="star s4">🚀</span><span class="star s5">🌈</span></div>
 <div class="wrap">
 
   <div class="card" id="screen-code">
@@ -93,6 +99,7 @@
   <div class="card hidden" id="screen-welcome">
     <div class="trophy">👋</div>
     <h1 id="welcome-title"></h1>
+    <div class="chips" id="welcome-chips"></div>
     <p class="sub" id="welcome-msg"></p>
     <button class="btn" id="welcome-btn"></button>
   </div>
@@ -103,8 +110,16 @@
       <span class="qnum" id="qnum"></span>
     </div>
     <div class="progress"><div id="progress-fill"></div></div>
-    <div class="timertext" id="timer-text"></div>
-    <div class="timerbar"><div id="timer-fill"></div></div>
+    <div class="timerwrap">
+      <div class="ring" id="timer-ring">
+        <svg width="84" height="84" viewBox="0 0 84 84">
+          <circle class="track" cx="42" cy="42" r="36" fill="none" stroke-width="9"/>
+          <circle class="arc" id="timer-arc" cx="42" cy="42" r="36" fill="none" stroke-width="9" stroke-dasharray="226.2" stroke-dashoffset="0"/>
+        </svg>
+        <div class="tnum" id="timer-text"></div>
+      </div>
+      <div class="timertext">ثانیه وقت داری ⏰<br>خوب فکر کن قهرمان!</div>
+    </div>
     <div class="question" id="question-text"></div>
     <div id="options"></div>
   </div>
@@ -201,6 +216,8 @@ async function startQuiz() {
 function showWelcome() {
   const answered = included.filter(i => i in answers).length;
   $("welcome-title").textContent = "سلام " + studentName + "! خوش اومدی 🎉";
+  const wc = $("welcome-chips"); wc.innerHTML = "";
+  examSubjects.forEach(s => { const c = document.createElement("span"); c.className = "chip chip-" + s; c.textContent = s; wc.appendChild(c); });
   if (answered === 0) {
     $("welcome-msg").innerHTML = "این آزمون از درس‌های " + examSubjects.join(" و ") + " هست و " + fa(TOTAL) + " سؤال داره.<br>برای هر سؤال " + fa(TIME_PER_Q) + " ثانیه وقت داری. دقت کن: نمی‌تونی به سؤال قبلی برگردی!<br>موفق باشی قهرمان 💪";
     $("welcome-btn").textContent = "شروع آزمون 🚀";
@@ -230,9 +247,12 @@ function renderQuestion() {
   $("question-text").textContent = q.q;
   const optIdx = shuffled([0,1,2,3], "quiz5-" + code + "-q" + qi);
   const box = $("options"); box.innerHTML = "";
-  optIdx.forEach(oi => {
+  optIdx.forEach((oi, k) => {
     const b = document.createElement("button");
-    b.className = "opt"; b.textContent = q.options[oi];
+    b.className = "opt";
+    const badge = document.createElement("span"); badge.className = "badge"; badge.textContent = "الفبجد"[k] === "ا" ? "الف" : "بجد"[k-1];
+    const txt = document.createElement("span"); txt.textContent = q.options[oi];
+    b.appendChild(badge); b.appendChild(txt);
     b.addEventListener("click", () => answer(qi, oi, b));
     box.appendChild(b);
   });
@@ -250,8 +270,12 @@ function startTimer(qi) {
   }, 100);
 }
 function updateTimer() {
-  $("timer-text").textContent = "⏰ " + fa(Math.ceil(timeLeft)) + " ثانیه";
-  $("timer-fill").style.width = Math.max(0, timeLeft / TIME_PER_Q * 100) + "%";
+  $("timer-text").textContent = fa(Math.ceil(timeLeft));
+  const frac = Math.max(0, timeLeft / TIME_PER_Q);
+  const arc = $("timer-arc");
+  arc.style.strokeDashoffset = (226.2 * (1 - frac)).toFixed(1);
+  arc.style.stroke = frac > 0.5 ? "#22c55e" : frac > 0.25 ? "#f59e0b" : "#ef4444";
+  $("timer-ring").classList.toggle("low", timeLeft <= 5);
 }
 
 function answer(qi, chosen, btn) {
@@ -297,6 +321,19 @@ function showResult(r) {
     r.percent >= 50 ? "خوب بود، دفعه بعد بهتر هم می‌شی 💪" :
     "اشکالی نداره، بیشتر تمرین کن تا دفعه بعد بترکونی 🌱";
   show("screen-result");
+  confetti();
+}
+function confetti() {
+  const box = document.createElement("div"); box.className = "confetti";
+  const colors = ["#7c3aed","#db2777","#f59e0b","#22c55e","#38bdf8","#f472b6"];
+  for (let i = 0; i < 90; i++) {
+    const p = document.createElement("i");
+    const sz = 7 + Math.random() * 8;
+    p.style.cssText = "left:" + (Math.random()*100) + "vw;width:" + sz + "px;height:" + (sz*0.55) + "px;background:" + colors[i % colors.length] + ";animation-duration:" + (2.4 + Math.random()*2.2) + "s;animation-delay:" + (Math.random()*0.7) + "s";
+    box.appendChild(p);
+  }
+  document.body.appendChild(box);
+  setTimeout(() => box.remove(), 6000);
 }
 </script>
 </body>
