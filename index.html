@@ -6,43 +6,9 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <script>
-const APP_VERSION = "20261213091600";
+const APP_VERSION = "20261213093800";
 (function(){try{if(location.search)history.replaceState(null,'',location.pathname);fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(html){var m=html.match(/APP_VERSION\s*=\s*["']([^"']+)["']/);if(!m)return;var remote=m[1];if(remote!==APP_VERSION){var key='app-reloaded:'+location.pathname+':'+remote;if(!sessionStorage.getItem(key)){sessionStorage.setItem(key,'1');location.reload();}}}).catch(function(){});}catch(e){}})();
 
-// ---- آموزش ----
-const TEACH_SUBJECTS=[["ریاضی","➗"],["علوم","🔬"],["فارسی","📖"]];
-function showTeach(){
-  const grid=$("teach-grid"); grid.innerHTML="";
-  TEACH_SUBJECTS.forEach(function(pair){
-    const s=pair[0], open=(s==="ریاضی");
-    const b=document.createElement("button");
-    b.className="subj subj-"+s+(open?"":" locked");
-    b.innerHTML='<span class="ic">'+pair[1]+'</span><span class="nm">'+s+'</span><span class="st">'+(open?"🎬 دیدن فیلم‌ها":"🔒 به‌زودی")+"</span>";
-    b.addEventListener("click",function(){
-      if(inputBlocked())return; ensureAudio();
-      if(open){ sfx.chime(); show("screen-math"); } else sfx.lockedSoft();
-    });
-    grid.appendChild(b);
-  });
-  show("screen-teach");
-}
-$("teach-btn").addEventListener("click",function(){ if(inputBlocked())return; ensureAudio(); sfx.chime(); showTeach(); });
-$("teach-back").addEventListener("click",function(){ if(inputBlocked())return; sfx.blip(); showMenu(); });
-$("math-back").addEventListener("click",function(){ if(inputBlocked())return; sfx.blip(); showTeach(); });
-document.querySelectorAll(".vidcard").forEach(function(b){
-  b.addEventListener("click",function(){
-    if(inputBlocked())return; ensureAudio(); sfx.chime();
-    $("video-title").textContent="🎬 "+b.dataset.title;
-    const v=$("video-player"); v.src=b.dataset.video;
-    show("screen-video");
-    v.play().catch(function(){});
-  });
-});
-$("video-back").addEventListener("click",function(){
-  if(inputBlocked())return; sfx.blip();
-  const v=$("video-player"); v.pause(); v.removeAttribute("src"); v.load();
-  show("screen-math");
-});
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>آزمون کلاس پنجم (ب)</title>
@@ -566,6 +532,40 @@ function confetti() {
   document.body.appendChild(box);
   setTimeout(() => box.remove(), 6000);
 }
+// ---- آموزش ----
+const TEACH_SUBJECTS=[["ریاضی","➗"],["علوم","🔬"],["فارسی","📖"]];
+function showTeach(){
+  const grid=$("teach-grid"); grid.innerHTML="";
+  TEACH_SUBJECTS.forEach(function(pair){
+    const s=pair[0], open=(s==="ریاضی");
+    const b=document.createElement("button");
+    b.className="subj subj-"+s+(open?"":" locked");
+    b.innerHTML='<span class="ic">'+pair[1]+'</span><span class="nm">'+s+'</span><span class="st">'+(open?"🎬 دیدن فیلم‌ها":"🔒 به‌زودی")+"</span>";
+    b.addEventListener("click",function(){
+      if(inputBlocked())return; ensureAudio();
+      if(open){ sfx.chime(); show("screen-math"); } else sfx.lockedSoft();
+    });
+    grid.appendChild(b);
+  });
+  show("screen-teach");
+}
+$("teach-btn").addEventListener("click",function(){ if(inputBlocked())return; ensureAudio(); sfx.chime(); showTeach(); });
+$("teach-back").addEventListener("click",function(){ if(inputBlocked())return; sfx.blip(); showMenu(); });
+$("math-back").addEventListener("click",function(){ if(inputBlocked())return; sfx.blip(); showTeach(); });
+document.querySelectorAll(".vidcard").forEach(function(b){
+  b.addEventListener("click",function(){
+    if(inputBlocked())return; ensureAudio(); sfx.chime();
+    $("video-title").textContent="🎬 "+b.dataset.title;
+    const v=$("video-player"); v.src=b.dataset.video;
+    show("screen-video");
+    v.play().catch(function(){});
+  });
+});
+$("video-back").addEventListener("click",function(){
+  if(inputBlocked())return; sfx.blip();
+  const v=$("video-player"); v.pause(); v.removeAttribute("src"); v.load();
+  show("screen-math");
+});
 </script>
 </body>
 </html>
