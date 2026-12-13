@@ -6,7 +6,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <script>
-const APP_VERSION = "20261213094145";
+const APP_VERSION = "20261213095122";
 (function(){try{if(location.search)history.replaceState(null,'',location.pathname);fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(html){var m=html.match(/APP_VERSION\s*=\s*["']([^"']+)["']/);if(!m)return;var remote=m[1];if(remote!==APP_VERSION){var key='app-reloaded:'+location.pathname+':'+remote;if(!sessionStorage.getItem(key)){sessionStorage.setItem(key,'1');location.reload();}}}).catch(function(){});}catch(e){}})();
 
 </script>
@@ -40,6 +40,9 @@ h1{font-size:clamp(26px,6.5vw,38px);font-weight:900;text-align:center;background
 .err{display:none;background:#fef2f2;color:#b91c1c;border:2px solid #fecaca;border-radius:16px;padding:13px;margin-top:16px;text-align:center;font-size:16px;line-height:1.9;font-weight:600;animation:shake .4s}
 @keyframes shake{0%,100%{transform:none}25%{transform:translateX(6px)}75%{transform:translateX(-6px)}}
 .hidden{display:none!important}
+.loading{text-align:center;font-size:22px;font-weight:800;color:#6d28d9;padding:34px 10px;line-height:2}
+.spinner{width:58px;height:58px;margin:0 auto 14px;border-radius:50%;border:7px solid #ede9fe;border-top-color:#db2777;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
 
 .trophy{font-size:clamp(64px,17vw,92px);text-align:center;margin-bottom:6px;animation:bob 1.6s ease-in-out infinite alternate;filter:drop-shadow(0 14px 22px rgba(124,58,237,.4))}
 input[type=text]{width:100%;padding:20px 12px;font-size:clamp(30px,9vw,42px);font-weight:800;text-align:center;letter-spacing:14px;text-indent:14px;border:3px solid #ddd6fe;border-radius:22px;outline:none;font-family:inherit;direction:ltr;background:rgba(255,255,255,.9);color:#4c1d95;transition:border-color .2s,box-shadow .2s}
@@ -232,6 +235,7 @@ const TIME_PER_Q = 25;
 let lastTickSec = -1;
 let code = "", studentName = "", answers = {}, order = [], pos = 0, timerId = null, timeLeft = 0, locked = false;
 let config = {}, subjectStatus = {}, currentSubject = "", included = [], TOTAL = 0;
+let subjectCache = {}; // prefetched start-data per subject (from login)
 const SUBJECTS = ["فارسی","علوم","مطالعات","هدیه"];
 const SUBJ_ICON = {"فارسی":"📖","علوم":"🔬","مطالعات":"🌍","هدیه":"🌙"};
 
@@ -261,18 +265,18 @@ function fa(n) { return String(n).replace(/[0-9]/g, d => "۰۱۲۳۴۵۶۷۸۹"[
 function $(id) { return document.getElementById(id); }
 let inputLockedUntil = 0, inputLockTimer = null;
 function lockInput(ms) {
-  inputLockedUntil = Date.now() + (ms || 700);
+  inputLockedUntil = Date.now() + (ms || 250);
   document.body.classList.add("input-locked");
   clearTimeout(inputLockTimer);
   inputLockTimer = setTimeout(() => {
     if (Date.now() >= inputLockedUntil) document.body.classList.remove("input-locked");
-  }, (ms || 700) + 30);
+  }, (ms || 250) + 30);
 }
 function inputBlocked() { return Date.now() < inputLockedUntil; }
 function show(id) {
   ["screen-code","screen-menu","screen-quiz","screen-result","screen-teach","screen-math","screen-video"].forEach(s => $(s).classList.toggle("hidden", s !== id));
   const card = $(id); card.style.animation = "none"; void card.offsetWidth; card.style.animation = "";
-  lockInput(700);
+  lockInput(250);
 }
 function showErr(msg) { const e = $("code-err"); e.textContent = msg; e.style.display = "block"; }
 
@@ -286,16 +290,25 @@ function shuffled(arr, seedStr) {
 }
 
 async function post(payload) {
-  const res = await fetch(BACKEND_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(payload) });
+  const res = await fetch(BACKEND_URL, { method: "POST", keepalive: true, headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(payload) });
   if (!res.ok) throw new Error("http " + res.status);
   return res.json();
 }
 
 
 function saveLocal() { try { localStorage.setItem("quiz5_" + code + "_" + currentSubject, JSON.stringify(answers)); } catch(e){} }
-async function saveRemote() {
+let saveInFlight = false, saveDirty = false;
+function saveRemote() {
   saveLocal();
-  try { await post({ action: "save", code: code, subject: currentSubject, answers: answers }); } catch(e) {}
+  if (subjectCache[currentSubject] && subjectCache[currentSubject].data)
+    subjectCache[currentSubject].data.answers = Object.assign({}, answers);
+  if (saveInFlight) { saveDirty = true; return; }
+  saveInFlight = true;
+  const payload = { action: "save", code: code, subject: currentSubject, answers: Object.assign({}, answers) };
+  post(payload).catch(() => {}).then(() => {
+    saveInFlight = false;
+    if (saveDirty) { saveDirty = false; saveRemote(); }
+  });
 }
 
 $("start-btn").addEventListener("click", startQuiz);
@@ -307,22 +320,49 @@ async function startQuiz() {
   code = $("code-input").value.trim().replace(/[۰-۹]/g, d => "۰۱۲۳۴۵۶۷۸۹".indexOf(d));
   if (!/^\d{4}$/.test(code)) { showErr("کد باید ۴ رقم باشه. دوباره چک کن!"); return; }
   $("start-btn").disabled = true;
+  $("start-btn").textContent = "⏳ صبر کن…";
   $("code-err").style.display = "none";
   let data;
   try { data = await post({ action: "start", code: code }); }
   catch(e) {
     $("start-btn").disabled = false;
+    $("start-btn").textContent = "ورود 🚀";
     showErr("اتصال به سرور برقرار نشد 😕 اینترنتت رو چک کن و دوباره تلاش کن.");
     return;
   }
   $("start-btn").disabled = false;
+  $("start-btn").textContent = "ورود 🚀";
   if (!data.ok) { showErr("این کد درست نیست. کدت رو از معلم بپرس!"); return; }
   studentName = data.name;
   config = data.config || {};
   subjectStatus = data.subjects || {};
+  subjectCache = {};
   showMenu();
+  prefetchSubjects();
 }
 
+function prefetchSubjects() {
+  SUBJECTS.forEach(s => {
+    if (!config[s] || subjectCache[s]) return;
+    const entry = { data: null, promise: null };
+    entry.promise = post({ action: "start", code: code, subject: s })
+      .then(d => { if (d && d.ok) entry.data = d; return d; })
+      .catch(() => null);
+    subjectCache[s] = entry;
+  });
+}
+function showQuizLoading(s) {
+  currentSubject = s;
+  const chip = $("subject-chip");
+  chip.textContent = SUBJ_ICON[s] + " " + s;
+  chip.className = "chip chip-" + s;
+  $("qnum").textContent = "";
+  $("progress-fill").style.width = "0%";
+  $("question-text").textContent = "";
+  $("options").innerHTML = '<div class="loading"><div class="spinner"></div>⏳ صبر کن، داره آماده می‌شه…</div>';
+  clearInterval(timerId);
+  show("screen-quiz");
+}
 function showMenu() {
   $("menu-title").textContent = "سلام " + studentName + "! خوش اومدی 🎉";
   const grid = $("subj-grid"); grid.innerHTML = "";
@@ -346,49 +386,49 @@ async function pickSubject(s) {
   if (inputBlocked()) return;
   ensureAudio(); if(config[s]) sfx.chime(); else sfx.lockedSoft();
   if (!config[s]) return;
-  lockInput(15000);
   const st = subjectStatus[s] || {};
+  // instant next screen, no waiting on the server to paint
   if (st.finished) {
     currentSubject = s;
-    try {
-      const d = await post({ action: "start", code: code, subject: s });
-      if (d.ok) {
-        if (d.config) config = d.config;
-        answers = d.answers || {};
-        showResult(d.result || { correct: st.correct, wrong: st.wrong, percent: st.percent }, answers);
-        return;
-      }
-    } catch(e) {}
     showResult({ correct: st.correct, wrong: st.wrong, percent: st.percent });
+  } else {
+    showQuizLoading(s);
+  }
+  let data = null;
+  const cached = subjectCache[s];
+  try {
+    if (cached && cached.data) data = cached.data;
+    else if (cached && cached.promise) data = await cached.promise;
+    else data = await post({ action: "start", code: code, subject: s });
+  } catch(e) { data = null; }
+  if (!data || !data.ok) {
+    if (st.finished) return; // result already shown from cache
+    showMenu();
+    const er = $("menu-err"); er.textContent = "اتصال به سرور برقرار نشد 😕 دوباره تلاش کن."; er.style.display = "block";
     return;
   }
-  let data;
-  try { data = await post({ action: "start", code: code, subject: s }); }
-  catch(e) { lockInput(0); const er = $("menu-err"); er.textContent = "اتصال به سرور برقرار نشد 😕 دوباره تلاش کن."; er.style.display = "block"; return; }
-  if (!data.ok) { lockInput(0); return; }
-  currentSubject = s;
+  if (data.config) config = data.config;
   answers = data.answers || {};
   try {
     const local = JSON.parse(localStorage.getItem("quiz5_" + code + "_" + s) || "{}");
     for (const k in local) if (!(k in answers)) answers[k] = local[k];
   } catch(e){}
-  if (data.config) config = data.config;
   if (data.finished && data.result) {
     subjectStatus[s] = Object.assign({}, st, { finished: true }, data.result);
     showResult(data.result, answers); return;
   }
+  if (st.finished) return;
   included = QUESTIONS.map((q, i) => i).filter(i => QUESTIONS[i].subject === s);
   TOTAL = included.length;
   order = shuffled(included, "quiz5-" + code + "-" + s);
   pos = order.findIndex(qi => !(qi in answers));
   if (pos === -1) { finishQuiz(); return; }
-  show("screen-quiz");
   renderQuestion();
 }
 
 function renderQuestion() {
   locked = false;
-  lockInput(700);
+  lockInput(250);
   const qi = order[pos], q = QUESTIONS[qi];
   const chip = $("subject-chip");
   chip.textContent = SUBJ_ICON[q.subject] + " " + q.subject;
@@ -435,7 +475,7 @@ function answer(qi, chosen, btn) {
   if (btn && inputBlocked()) return;
   if (locked) return;
   locked = true;
-  lockInput(700);
+  lockInput(250);
   clearInterval(timerId);
   if (btn) { btn.classList.add("picked"); sfx.pop(); setMascot("😄",true); } else { sfx.buzz(); setMascot("😅"); }
   answers[qi] = chosen;
@@ -444,29 +484,32 @@ function answer(qi, chosen, btn) {
     pos++;
     if (pos >= TOTAL) finishQuiz();
     else renderQuestion();
-  }, 350);
+  }, 180);
 }
 
-async function finishQuiz() {
+function finishQuiz() {
   clearInterval(timerId);
   let correct = 0;
   for (const i of included) if (answers[i] === QUESTIONS[i].answer) correct++;
   const wrong = TOTAL - correct;
   const percent = Math.round(correct / TOTAL * 100);
   const result = { correct: correct, wrong: wrong, percent: percent };
-  try {
-    const data = await post({ action: "finish", code: code, subject: currentSubject, answers: answers, correct: correct, wrong: wrong, percent: percent });
-    if (data.ok && data.result) {
-      if (data.config) config = data.config;
-      subjectStatus[currentSubject] = { answered: TOTAL, finished: true, correct: data.result.correct, wrong: data.result.wrong, percent: data.result.percent };
-      showResult(data.result, answers); return;
-    }
-    throw new Error("finish rejected");
-  } catch(e) {
-    saveLocal();
-    subjectStatus[currentSubject] = { answered: TOTAL, finished: true, correct: correct, wrong: wrong, percent: percent };
-    showResult(result, answers);
-  }
+  saveLocal();
+  subjectStatus[currentSubject] = { answered: TOTAL, finished: true, correct: correct, wrong: wrong, percent: percent };
+  if (subjectCache[currentSubject])
+    subjectCache[currentSubject].data = { ok: true, answers: Object.assign({}, answers), config: config, finished: true, result: result };
+  showResult(result, answers);
+  const subj = currentSubject, ans = Object.assign({}, answers);
+  post({ action: "finish", code: code, subject: subj, answers: ans, correct: correct, wrong: wrong, percent: percent })
+    .then(data => {
+      if (data && data.ok && data.result) {
+        if (data.config) config = data.config;
+        subjectStatus[subj] = { answered: TOTAL, finished: true, correct: data.result.correct, wrong: data.result.wrong, percent: data.result.percent };
+        if (currentSubject === subj && !$("screen-result").classList.contains("hidden")
+            && (data.result.percent !== percent || config.showAnswers))
+          showResult(data.result, ans);
+      }
+    }).catch(() => {});
 }
 
 function renderReview(ans) {
@@ -510,15 +553,18 @@ function showResult(r, reviewAnswers) {
   window.scrollTo(0, 0);
   confetti();
 }
-$("result-back").addEventListener("click", async () => {
+$("result-back").addEventListener("click", () => {
   if (inputBlocked()) return;
   sfx.blip();
-  lockInput(15000);
-  try {
-    const data = await post({ action: "start", code: code });
-    if (data.ok) { config = data.config || config; subjectStatus = data.subjects || subjectStatus; }
-  } catch(e) {}
   showMenu();
+  post({ action: "start", code: code }).then(data => {
+    if (data && data.ok) {
+      config = data.config || config;
+      subjectStatus = data.subjects || subjectStatus;
+      if (!$("screen-menu").classList.contains("hidden")) showMenu();
+      prefetchSubjects();
+    }
+  }).catch(() => {});
 });
 function confetti() {
   const box = document.createElement("div"); box.className = "confetti";
