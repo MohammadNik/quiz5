@@ -6,7 +6,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <script>
-var APP_VERSION = "20261213044903";
+var APP_VERSION = "20261213143000";
 (function(){try{
   if(location.search&&window.history&&history.replaceState)history.replaceState(null,'',location.pathname);
   var xhr=new XMLHttpRequest();
@@ -197,12 +197,22 @@ body.input-locked button,body.input-locked input{pointer-events:none!important}
   </div>
 
 
+  <div class="card hidden" id="screen-exams">
+    <div class="trophy">🗓️</div>
+    <h1 id="exams-title"></h1>
+    <p class="sub">کدوم آزمون رو می‌خوای بدی؟<br>روی عنوان یا تاریخ آزمون بزن.</p>
+    <div class="subjgrid" id="exam-grid"></div>
+    <button class="teach-btn" id="exams-teach-btn">🎬 آموزش</button>
+    <div class="err" id="exams-err"></div>
+  </div>
+
   <div class="card hidden" id="screen-menu">
     <div class="trophy">🎒</div>
     <h1 id="menu-title"></h1>
-    <p class="sub">کدوم درس رو می‌خوای آزمون بدی؟<br>هر درس ۲۰ سؤاله و جدا حساب می‌شه.</p>
+    <p class="sub" id="menu-sub">کدوم درس رو می‌خوای آزمون بدی؟</p>
     <div class="subjgrid" id="subj-grid"></div>
     <button class="teach-btn" id="teach-btn">🎬 آموزش</button>
+    <button class="teach-btn" id="menu-exams-btn">🗓️ برگشت به آزمون‌ها</button>
     <div class="err" id="menu-err"></div>
   </div>
 
@@ -239,6 +249,7 @@ body.input-locked button,body.input-locked input{pointer-events:none!important}
     <p class="msg" id="result-history" style="font-size:16px"></p>
     <div class="review hidden" id="review"></div>
     <button class="btn" id="result-back">برگشت به درس‌ها 🎒</button>
+    <button class="btn" id="result-exams">🗓️ برگشت به آزمون‌ها</button>
   </div>
 
   <div class="card hidden" id="screen-teach">
@@ -315,7 +326,7 @@ body.input-locked button,body.input-locked input{pointer-events:none!important}
 </script>
 <script>
 var BACKEND_URL = "https://script.google.com/macros/s/AKfycbxug65Oyjrh-tPJhn_vG8vAvrNcCLSrIZmk5wS7PqCTMGj3qvVPe3CmtzLusCQcJIRk0Q/exec";
-var QUESTIONS = [{"subject": "فارسی", "lesson": 5, "q": "متن درس «چنار و کدوبن» از کیست؟", "options": ["سعدی شیرازی", "حافظ شیرازی", "ناصر خسرو", "فردوسی طوسی"], "answer": 2}, {"subject": "فارسی", "lesson": 5, "q": "چنار گفت چند ساله است؟", "options": ["پنجاه سال", "صد سال", "دویست سال", "سیصد سال"], "answer": 2}, {"subject": "فارسی", "lesson": 5, "q": "بوتهٔ کدو در چند روز از چنار برتر و بلندتر شد؟", "options": ["یک سال تمام", "بیست روز", "دوازده روز", "سی روز"], "answer": 1}, {"subject": "فارسی", "lesson": 5, "q": "معنی «کاهلی» چیست؟", "options": ["سستی و تنبلی", "شادی و نشاط", "قدرت و توانایی", "زرنگی و چابکی"], "answer": 0}, {"subject": "فارسی", "lesson": 5, "q": "«باد مهرگان» یعنی چه؟", "options": ["باد بهاری", "باد تابستانی", "باد پاییزی", "باد زمستانی"], "answer": 2}, {"subject": "فارسی", "lesson": 5, "q": "حکایت «زیرکی» از کدام کتاب انتخاب و بازنویسی شده است؟", "options": ["جوامع‌الحکایات", "شاهنامهٔ فردوسی", "کلیله و دمنه", "گلستان سعدی"], "answer": 0}, {"subject": "فارسی", "lesson": 5, "q": "حاکم از همهٔ چه کسانی پرسید؟", "options": ["جارچیان شهر", "سربازان شهر", "طبیبان شهر", "بازرگانان شهر"], "answer": 2}, {"subject": "فارسی", "lesson": 6, "q": "شعر «ای ایران» اثر کیست؟", "options": ["اسدالله شعبانی", "علی‌اکبر دهخدا", "محمد دهریزی", "حسین گل‌گلاب"], "answer": 3}, {"subject": "فارسی", "lesson": 6, "q": "معنی «مهر خاوران» در سرود ملی چیست؟", "options": ["ستارهٔ صبحگاهی", "خورشید مشرق‌زمین", "ماه روشن مشرق‌زمین", "نور ماه در آسمان"], "answer": 1}, {"subject": "فارسی", "lesson": 6, "q": "«پاینده» یعنی چه؟", "options": ["استوار و جاویدان", "دور و دست‌نیافتنی", "گذرا و ناپایدار", "ضعیف و ناتوان"], "answer": 0}, {"subject": "فارسی", "lesson": 6, "q": "خاک ایران از چه چیزی گرامی‌تر است؟", "options": ["از کوه و دشت", "از زر و سیم", "از درخت و گل", "از آب و هوا"], "answer": 1}, {"subject": "فارسی", "lesson": 6, "q": "«عنبر نسیم» یعنی چه؟", "options": ["پر از گل", "باد سرد", "خوش‌بو", "روشن"], "answer": 2}, {"subject": "فارسی", "lesson": 6, "q": "مخالف «خاوران» چیست؟", "options": ["مشرق‌زمین", "جنوب غربی", "شمال شرقی", "باختران"], "answer": 3}, {"subject": "فارسی", "lesson": 6, "q": "«گهر» مخفف چیست؟", "options": ["گوهر", "گل سرخ", "گردن‌بند", "گندم‌زار"], "answer": 0}, {"subject": "فارسی", "lesson": 8, "q": "بیت «چو ایران نباشد، تن من مباد» سرودهٔ کیست؟", "options": ["گل‌گلاب", "فردوسی", "ناصر خسرو", "دهخدا"], "answer": 1}, {"subject": "فارسی", "lesson": 8, "q": "کوروش کدام سلسله را در ایران بنیان نهاد؟", "options": ["صفویان", "قاجاریان", "ساسانیان", "هخامنشی"], "answer": 3}, {"subject": "فارسی", "lesson": 8, "q": "متن درس «آوازی برای وطن» نوشتهٔ کیست؟", "options": ["محمد دهریزی", "احمد بهمنیار", "محمد میرکیانی", "اسدالله شعبانی"], "answer": 0}, {"subject": "فارسی", "lesson": 8, "q": "اسکندر از کدام سمت به ایران حمله کرد؟", "options": ["جنوب شرقی", "شمال غربی", "خاور دور", "باختر"], "answer": 3}, {"subject": "فارسی", "lesson": 8, "q": "معنی «بوم و بر» چیست؟", "options": ["دریای بزرگ", "کوه بلند", "باغ و بوستان", "سرزمین"], "answer": 3}, {"subject": "فارسی", "lesson": 8, "q": "آریوبرزن با شمار اندکی از سپاهیان به چه چیزی یورش برد؟", "options": ["کاخ بزرگ کوروش", "سپاه عظیم دشمن", "شهر مقدونیه", "سپاهیان خودی"], "answer": 1}, {"subject": "علوم", "lesson": 3, "q": "رنگین‌کمان چگونه تشکیل می‌شود؟", "options": ["نور خورشید به ذره‌های آب می‌تابد و به رنگ‌های سازنده‌اش تجزیه می‌شود", "نور ماه در آسمان به ذره‌های آب می‌تابد و به رنگ‌های سازنده‌اش تجزیه می‌شود", "ابرهای آسمان خودشان رنگی می‌شوند و نور را در هوا پخش می‌کنند", "باد رنگ‌های نور خورشید را در آسمان از هم جدا و پخش می‌کند"], "answer": 0}, {"subject": "علوم", "lesson": 3, "q": "چرا همیشه رنگین‌کمان در آسمان نیست؟", "options": ["چون رنگین‌کمان فقط در شب و هنگام تابش ماه دیده می‌شود", "چون ابرها همیشه جلوی نور خورشید و ذره‌های آب را می‌گیرند", "چون باد ذره‌های آب و رنگ‌های نور را از آسمان می‌برد", "چون همیشه رطوبت کافی و ذره‌های آب در هوا وجود ندارد"], "answer": 3}, {"subject": "علوم", "lesson": 3, "q": "برای درست کردن رنگین‌کمان باید کجا بایستیم؟", "options": ["رو به خورشید", "داخل خانه", "زیر سایهٔ درخت", "پشت به خورشید"], "answer": 3}, {"subject": "علوم", "lesson": 3, "q": "نوری که از خورشید به زمین می‌رسد از چه رنگ‌هایی تشکیل شده است؟", "options": ["فقط قرمز، آبی، زرد، سبز و بنفش", "سفید، سیاه، خاکستری، قهوه‌ای و صورتی", "قرمز، نارنجی، زرد، سبز، آبی، نیلی، بنفش", "قرمز، نارنجی، زرد، سبز، آبی، خاکستری، سیاه"], "answer": 2}, {"subject": "علوم", "lesson": 3, "q": "در آزمایشگاه نور را به وسیلهٔ چه چیزی می‌توان تجزیه کرد؟", "options": ["شیشهٔ رنگی", "منشور", "ذره‌بین", "آینه"], "answer": 1}, {"subject": "علوم", "lesson": 3, "q": "کانون عدسی چیست؟", "options": ["نقطه‌ای که نور خورشید در آن جمع می‌شود", "سایه‌ای که عدسی روی کاغذ می‌اندازد", "لبهٔ بیرونی عدسی و قاب آن", "نقطه‌ای که نور خورشید از عدسی دور می‌شود"], "answer": 0}, {"subject": "علوم", "lesson": 3, "q": "اگر نقطهٔ نورانی تشکیل‌شده توسط عدسی را مدت طولانی روی کاغذ ثابت نگه داریم چه می‌شود؟", "options": ["کاغذ رنگی می‌شود", "هیچ اتفاقی نمی‌افتد", "کاغذ می‌سوزد", "کاغذ خیس می‌شود"], "answer": 2}, {"subject": "علوم", "lesson": 4, "q": "فسیل‌ها در بین چه سنگ‌هایی محفوظ می‌مانند؟", "options": ["سنگ‌های رسوبی", "سنگ‌های آتشفشانی", "سنگ‌های دگرگونی", "سنگ‌های آذرین"], "answer": 0}, {"subject": "علوم", "lesson": 4, "q": "فسیل چیست؟", "options": ["آثار و بقایای به‌جا مانده از گیاهان و جانوران پس از گذشت سال‌ها", "آثار و بقایای گیاهان و جانوران امروزی که روی زمین مانده‌اند", "رد پای انسان‌های امروزی روی گل و خاک نرم", "سنگ‌های قدیمی کوه‌ها که از رسوب‌ها ساخته شده‌اند"], "answer": 0}, {"subject": "علوم", "lesson": 4, "q": "چرا از قسمت‌های نرم بدن جانداران فسیل تشکیل نمی‌شود؟", "options": ["چون قسمت‌های نرم بدن در آب حل می‌شوند و به سنگ تبدیل می‌شوند", "چون قسمت‌های نرم بدن سنگین‌اند و زیر رسوب‌ها فرو می‌روند", "چون قسمت‌های نرم بدن بسیار کوچک‌اند و در رسوب جا نمی‌شوند", "چون قسمت‌های نرم بدن با گذشت زمان از بین می‌رود و تجزیه می‌شود"], "answer": 3}, {"subject": "علوم", "lesson": 4, "q": "کدام قسمت‌های بدن جاندار در فسیل باقی می‌ماند؟", "options": ["چشم، گوش و دیگر قسمت‌های نرم", "قسمت‌های سخت مانند استخوان، دندان و صدف", "قسمت‌های نرم مانند پوست، گوشت و چشم", "پوست، مو و قسمت‌های نرم بدن"], "answer": 1}, {"subject": "علوم", "lesson": 4, "q": "خزندگان بزرگی مانند دایناسورها حدود چند میلیون سال پیش از بین رفتند؟", "options": ["۱۰۰ میلیون سال", "۱۰ میلیون سال", "۶۵ میلیون سال", "۵ میلیون سال"], "answer": 2}, {"subject": "علوم", "lesson": 4, "q": "چرا از جانداران خشکی فسیل کمتری تشکیل می‌شود؟", "options": ["چون خشکی همیشه سرد است و بدن جان‌داران مرده خیلی زود یخ می‌زند", "چون در خشکی رسوب‌گذاری بسیار زیاد است و بدن جان‌دار مرده در مدت کوتاهی زیر خاک پنهان می‌شود", "چون در خشکی شرایط رسوب‌گذاری کمتر است و بدن جان‌دار مرده توسط جانداران دیگر خورده یا تجزیه می‌شود", "چون در خشکی سنگ رسوبی فراوان است و بدن جان‌دار مرده سالم می‌ماند"], "answer": 2}, {"subject": "علوم", "lesson": 4, "q": "در بین موجودات زنده تعداد کدام بیشتر از سایر جانداران است؟", "options": ["پرندگان", "ماهی‌ها", "پستانداران", "حشرات"], "answer": 3}, {"subject": "علوم", "lesson": 5, "q": "ماهیچه چگونه باعث حرکت استخوان می‌شود؟", "options": ["ماهیچه خون را به استخوان می‌رساند و آن را حرکت می‌دهد", "وقتی ماهیچه کوتاه می‌شود، استخوانی را که به آن وصل است می‌کشد", "ماهیچه با بلند شدن، استخوانی را که به آن وصل است هل می‌دهد", "ماهیچه استخوان را می‌چرخاند و آن را از مفصل جدا می‌کند"], "answer": 1}, {"subject": "علوم", "lesson": 5, "q": "ماهیچهٔ قلب چه کاری انجام می‌دهد؟", "options": ["استخوان‌های بدن را حرکت می‌دهد", "خون را در رگ‌ها به جریان درمی‌آورد", "غذا را در معده گوارش می‌دهد", "هوا را وارد شش‌ها می‌کند"], "answer": 1}, {"subject": "علوم", "lesson": 5, "q": "اسکلت از چه چیزی تشکیل شده است؟", "options": ["مجموع ماهیچه‌های بدن", "مجموع رگ‌های بدن", "مجموع مفصل‌های بدن", "مجموع استخوان‌ها"], "answer": 3}, {"subject": "علوم", "lesson": 5, "q": "تعداد استخوان‌های بدن ما چقدر است؟", "options": ["بیش از ۲۰۰ عدد", "دقیقاً ۵۰ عدد", "کمتر از ۱۰۰ عدد", "بیش از ۵۰۰ عدد"], "answer": 0}, {"subject": "علوم", "lesson": 5, "q": "مفصل چیست؟", "options": ["قسمت نرم بدن که استخوان‌ها را می‌پوشاند", "داخل استخوان که مغز آن قرار دارد", "جایی که دو استخوان به هم وصل شده‌اند", "پوشش روی ماهیچه‌های بدن"], "answer": 2}, {"subject": "علوم", "lesson": 5, "q": "پزشکان سفارش می‌کنند هر فرد روزانه چند لیوان شیر بنوشد؟", "options": ["سه لیوان", "یک لیوان", "نیم لیوان", "دو لیوان"], "answer": 1}, {"subject": "مطالعات", "lesson": 6, "q": "سرچشمهٔ اصلی آب شیرین مورد نیاز انسان چیست؟", "options": ["برف و باران", "باد و طوفان", "دریا و اقیانوس", "خاک و سنگ"], "answer": 0}, {"subject": "مطالعات", "lesson": 6, "q": "قنات چیست؟", "options": ["رودخانهٔ زیرزمینی که آب آن از دریا به خشکی و شهرها جاری می‌شود", "تونل زیرزمینی که آب در آن خودبه‌خود از مناطق پرآب به نواحی کم‌آب جاری می‌شود", "چاه عمیقی که آب آن با دلو از زیر زمین بالا کشیده می‌شود", "چشمهٔ بزرگی که آب آن از کوه به دشت سرازیر می‌شود"], "answer": 1}, {"subject": "مطالعات", "lesson": 6, "q": "اولین کسانی که با کندن قنات از آب‌های زیرزمینی استفاده کردند چه کسانی بودند؟", "options": ["چینی‌های باستان", "رومیان باستان", "مصریان باستان", "ایرانیان"], "answer": 3}, {"subject": "مطالعات", "lesson": 6, "q": "کدام رود ایران به خلیج فارس می‌ریزد؟", "options": ["اروندرود", "زاینده‌رود", "سفیدرود", "اترک"], "answer": 0}, {"subject": "مطالعات", "lesson": 6, "q": "رود کارون از کدام شهر عبور می‌کند؟", "options": ["اصفهان", "مشهد", "اهواز", "تهران"], "answer": 2}, {"subject": "مطالعات", "lesson": 6, "q": "میزان متوسط بارندگی سالانه در ایران چقدر است؟", "options": ["دقیقاً ۱۰۰۰ میلی‌متر", "کمتر از ۵۰ میلی‌متر", "کمتر از ۲۵۰ میلی‌متر", "بیشتر از ۵۰۰ میلی‌متر"], "answer": 2}, {"subject": "مطالعات", "lesson": 6, "q": "مهم‌ترین منبع آب شیرین چیست؟", "options": ["رودها", "قنات‌ها", "دریاها", "چاه‌ها"], "answer": 0}, {"subject": "مطالعات", "lesson": 7, "q": "همهٔ کالاهایی که استفاده می‌کنیم از چه چیزی به دست می‌آیند؟", "options": ["کارخانه‌های بزرگ", "منابع طبیعی", "بازارهای شهر", "معدن‌های زیرزمینی"], "answer": 1}, {"subject": "مطالعات", "lesson": 7, "q": "صنایع کارخانه‌ای به چه دسته‌هایی تقسیم می‌شوند؟", "options": ["صنایع شهری و صنایع روستایی", "صنایع بزرگ و صنایع کوچک", "صنایع مادر و صنایع مصرفی", "صنایع قدیمی و صنایع جدید"], "answer": 2}, {"subject": "مطالعات", "lesson": 7, "q": "مهم‌ترین استان صنعتی ایران که بیشترین صنایع مصرفی را دارد کدام است؟", "options": ["خراسان", "اصفهان", "تهران", "خوزستان"], "answer": 2}, {"subject": "مطالعات", "lesson": 7, "q": "اولین کارخانهٔ ذوب‌آهن ایران در نزدیکی کدام شهر ساخته شده است؟", "options": ["اصفهان", "شهر تهران", "شهر تبریز", "شهر اهواز"], "answer": 0}, {"subject": "مطالعات", "lesson": 7, "q": "سنگ‌آهن مورد نیاز کارخانهٔ ذوب‌آهن اصفهان از معادن کدام استان تأمین می‌شود؟", "options": ["اصفهان", "سمنان", "تهران", "یزد"], "answer": 3}, {"subject": "مطالعات", "lesson": 7, "q": "مواد اولیهٔ صنایع مادر از کجا تأمین می‌شود؟", "options": ["از بازار", "از معدن‌ها", "از خارج کشور", "از کارخانه‌های مصرفی"], "answer": 1}, {"subject": "مطالعات", "lesson": 7, "q": "در کارخانه‌های پتروشیمی چه کاری انجام می‌شود؟", "options": ["ماشین و قطعات آن ساخته و آماده می‌شود", "پارچه و لباس‌های گوناگون بافته می‌شود", "آهن و فولاد در کوره‌های بزرگ ذوب می‌شود", "نفت و گاز به مواد شیمیایی مختلف تبدیل می‌شود"], "answer": 3}, {"subject": "مطالعات", "lesson": 8, "q": "راه‌های حمل‌ونقل به طور کلی به چه دسته‌هایی تقسیم می‌شوند؟", "options": ["شهری، روستایی و بین‌شهری", "ریلی، جاده‌ای و هوایی", "زمینی، هوایی، آبی", "داخلی، خارجی و بین‌المللی"], "answer": 2}, {"subject": "مطالعات", "lesson": 8, "q": "به کسی که قطار را هدایت می‌کند چه می‌گویند؟", "options": ["خلبان هواپیما در آسمان", "راهبر قطار یا لوکوموتیوران", "رانندهٔ قطار باری", "ناخدای کشتی در دریا"], "answer": 1}, {"subject": "مطالعات", "lesson": 8, "q": "راه‌آهن سراسری ایران در کنار دریای خزر به کدام بندر مربوط می‌شود؟", "options": ["بندر امام خمینی", "بندر خرمشهر", "بندرعباس", "بندر ترکمن"], "answer": 3}, {"subject": "مطالعات", "lesson": 8, "q": "به کسی که کشتی را هدایت می‌کند چه می‌گویند؟", "options": ["راهبر قطار در راه‌آهن", "لوکوموتیوران قطار", "خلبان هواپیما", "ناخدا یا کاپیتان"], "answer": 3}, {"subject": "مطالعات", "lesson": 8, "q": "کالاها و خدماتی که از یک کشور به کشورهای دیگر فرستاده می‌شوند چه نام دارند؟", "options": ["صادرات", "بازرگانی", "ترانزیت", "واردات"], "answer": 0}, {"subject": "مطالعات", "lesson": 8, "q": "بخش عمدهٔ صادرات و واردات کشور ایران از طریق کجا صورت می‌گیرد؟", "options": ["جاده‌های اصلی کشور", "بندرها و به وسیلهٔ کشتی‌ها", "راه‌آهن سراسری کشور", "فرودگاه‌های بزرگ کشور"], "answer": 1}, {"subject": "هدیه", "lesson": 5, "q": "چه کسانی بر پیامبر درود و سلام می‌فرستند؟", "options": ["فقط مسلمانان شهر مدینه و مکه", "خدای مهربان، فرشتگان و همهٔ مسلمانان در سراسر زمین", "فقط پیامبران و فرشتگان مقرب خدا", "فقط فرشتگان آسمان و پیامبران گذشته و آینده"], "answer": 1}, {"subject": "هدیه", "lesson": 5, "q": "نام چه کسی را در تمام نمازهایمان می‌بریم؟", "options": ["حضرت موسی", "حضرت علی", "حضرت ابراهیم", "حضرت محمد"], "answer": 3}, {"subject": "هدیه", "lesson": 5, "q": "پیامبر فرمود نماز چه چیزی است؟", "options": ["بهترین کار", "نور چشم من", "خواب و استراحت من", "خوراک روزانهٔ من"], "answer": 1}, {"subject": "هدیه", "lesson": 5, "q": "به فرمودهٔ پیامبر انجام چه کاری ثواب نماز را هفتاد برابر می‌کند؟", "options": ["مسواک زدن قبل از نماز", "دعا کردن پس از نماز", "وضو گرفتن پیش از نماز", "صدقه دادن به نیازمندان"], "answer": 0}, {"subject": "هدیه", "lesson": 5, "q": "پیامبر فرمود دانش مانند چیست و کلید آن چیست؟", "options": ["دانش مانند نور است و کلید آن خواندن است", "دانش مانند آب است و کلید آن تشنگی است", "دانش مانند گنج است و کلید آن پرسش است", "دانش مانند درخت است و کلید آن تلاش است"], "answer": 2}, {"subject": "هدیه", "lesson": 5, "q": "چه رفتاری کینه را از بین می‌برد؟", "options": ["سکوت کردن", "دعا کردن", "قهر کردن", "خوش‌رویی"], "answer": 3}, {"subject": "هدیه", "lesson": 5, "q": "دو مسلمان نباید بیشتر از چند روز با هم قهر باشند؟", "options": ["هفت روز", "ده روز", "سه روز", "یک روز"], "answer": 2}, {"subject": "هدیه", "lesson": 6, "q": "اموال و وسایلی که مربوط به شخص خاصی است چه نام دارد؟", "options": ["اموال شخصی", "اموال مشترک", "اموال عمومی", "اموال دولتی"], "answer": 0}, {"subject": "هدیه", "lesson": 6, "q": "استفاده از اموال شخصی دیگران بدون اجازه چه حکمی دارد؟", "options": ["اشکالی ندارد", "مستحب است", "حرام است", "مکروه است"], "answer": 2}, {"subject": "هدیه", "lesson": 6, "q": "اموال عمومی چیست؟", "options": ["اموالی که فقط متعلق به یک خانواده و بستگان اوست", "اموال ثروتمندان و صاحبان کارخانه‌ها", "اموالی که متعلق به شخص خاصی نیست و متعلق به همه است", "اموالی که فقط متعلق به یک نفر و خانوادهٔ اوست"], "answer": 2}, {"subject": "هدیه", "lesson": 6, "q": "کم‌فروشی به چه معناست؟", "options": ["گران فروختن جنس به مشتری", "فروشنده جنس کمتر تحویل دهد", "دیر تحویل دادن جنس به مشتری", "جنس خراب و کهنه فروختن"], "answer": 1}, {"subject": "هدیه", "lesson": 6, "q": "کدام‌یک نمونهٔ وسایل عمومی است؟", "options": ["دوچرخهٔ شخصی", "کیف مدرسه", "نیمکت پارک", "کتاب خودمان"], "answer": 2}, {"subject": "هدیه", "lesson": 6, "q": "در اسلام برداشتن مال دیگران بدون اجازه چه حکمی دارد؟", "options": ["حرام است", "اشکالی ندارد", "حلال است", "مکروه است"], "answer": 0}, {"subject": "هدیه", "lesson": 6, "q": "نیمکت‌های داخل پارک جزء چه اموالی هستند؟", "options": ["اموال هیچ‌کس", "اموال شخصی", "اموال یک خانواده", "اموال عمومی"], "answer": 3}, {"subject": "هدیه", "lesson": 7, "q": "به فرمودهٔ امام علی (ع) بهترین ماه سال و بهترین شب سال و بهترین روز هفته کدام‌اند؟", "options": ["شعبان، شب نیمهٔ شعبان، دوشنبه", "محرم، شب عاشورا، پنجشنبه", "ذی‌الحجه، شب عرفه، شنبه", "رمضان، شب قدر، جمعه"], "answer": 3}, {"subject": "هدیه", "lesson": 7, "q": "پیامبر خدا سفارش کرده است که خانواده روز جمعه چه کنند؟", "options": ["خانوادهٔ خود را شادمان کنند", "به مسافرت دور بروند", "روزه بگیرند", "در خانه استراحت کنند"], "answer": 0}, {"subject": "هدیه", "lesson": 7, "q": "خداوند در روز جمعه مؤمنان را به چه چیزی دعوت می‌کند؟", "options": ["نماز جمعه", "صدقه دادن", "دعای کمیل", "زیارت عاشورا"], "answer": 0}, {"subject": "هدیه", "lesson": 7, "q": "نماز جمعه چند رکعت دارد؟", "options": ["یک رکعت", "دو رکعت", "سه رکعت", "چهار رکعت"], "answer": 1}, {"subject": "هدیه", "lesson": 7, "q": "در دو خطبهٔ نماز جمعه دربارهٔ چه مسائلی صحبت می‌شود؟", "options": ["فقط دربارهٔ خرید و فروش و بازار شهر", "فقط دربارهٔ نماز و روزه و احکام آن‌ها", "فقط دربارهٔ تاریخ گذشته و زندگی مردم", "دربارهٔ دین و اخلاق و اوضاع کشور و جهان اسلام"], "answer": 3}, {"subject": "هدیه", "lesson": 7, "q": "غسل جمعه چگونه است؟", "options": ["بدون ترتیب، هر قسمت بدن را که خواستیم می‌شوییم", "اول سر و گردن را می‌شوییم، بعد سمت راست و بعد سمت چپ بدن را", "فقط دست و صورت و پاها را می‌شوییم", "اول پاها، بعد سمت چپ و بعد سمت راست بدن را می‌شوییم"], "answer": 1}];
+var QUESTIONS = []; // سؤال‌ها از سرور می‌آیند
 var TIME_PER_Q = 25;
 
 var lastTickSec = -1;
@@ -354,10 +365,14 @@ function historyText(hist){
     parts.push((ORDINALS[i] || ("بار " + fa(i+1))) + ": " + fa(hist[i].percent) + "٪");
   return "📈 " + parts.join("، ");
 }
-var config = {}, subjectStatus = {}, currentSubject = "", included = [], TOTAL = 0;
+var config = {}, subjectStatus = {}, currentSubject = "", currentSubjectId = "", included = [], TOTAL = 0;
+var exams = [], currentExam = null, examSubjects = [];
 var subjectCache = {}; // prefetched start-data per subject (from login)
-var SUBJECTS = ["فارسی","علوم","مطالعات","هدیه"];
+var SUBJECTS = [];
 var SUBJ_ICON = {"فارسی":"📖","علوم":"🔬","مطالعات":"🌍","هدیه":"🌙"};
+function subjIcon(s){ for(var i=0;i<examSubjects.length;i++) if(examSubjects[i].name===s) return examSubjects[i].icon||SUBJ_ICON[s]||"📚"; return SUBJ_ICON[s]||"📚"; }
+function subjIdOf(s){ for(var i=0;i<examSubjects.length;i++) if(examSubjects[i].name===s) return examSubjects[i].id; return s; }
+function subjQcount(s){ for(var i=0;i<examSubjects.length;i++) if(examSubjects[i].name===s) return examSubjects[i].qcount||0; return 0; }
 
 
 // ---- Sound engine (WebAudio, no files) ----
@@ -397,7 +412,7 @@ function lockInput(ms) {
 }
 function inputBlocked() { return Date.now() < inputLockedUntil; }
 function show(id) {
-  ["screen-code","screen-menu","screen-quiz","screen-result","screen-teach","screen-math","screen-video"].forEach(function(s){$(s).classList.toggle("hidden", s !== id);});
+  ["screen-code","screen-exams","screen-menu","screen-quiz","screen-result","screen-teach","screen-math","screen-video"].forEach(function(s){$(s).classList.toggle("hidden", s !== id);});
   var card = $(id); card.style.animation = "none"; void card.offsetWidth; card.style.animation = "";
   lockInput(250);
 }
@@ -432,7 +447,7 @@ function post(payload) {
 }
 
 
-function saveLocal() { try { localStorage.setItem("quiz5_" + code + "_" + currentSubject, JSON.stringify(answers)); } catch(e){} }
+function saveLocal() { try { localStorage.setItem("quiz5_" + code + "_" + (currentExam?currentExam.id:"") + "_" + currentSubjectId, JSON.stringify(answers)); } catch(e){} }
 var saveInFlight = false, saveDirty = false;
 function saveRemote() {
   saveLocal();
@@ -440,7 +455,7 @@ function saveRemote() {
     subjectCache[currentSubject].data.answers = Object.assign({}, answers);
   if (saveInFlight) { saveDirty = true; return; }
   saveInFlight = true;
-  var payload = { action: "save", code: code, subject: currentSubject, answers: Object.assign({}, answers) };
+  var payload = { action: "save", code: code, examId: currentExam?currentExam.id:"", subjectId: currentSubjectId, subject: currentSubject, answers: Object.assign({}, answers) };
   post(payload).catch(function() {}).then(function() {
     saveInFlight = false;
     if (saveDirty) { saveDirty = false; saveRemote(); }
@@ -463,11 +478,10 @@ function startQuiz() {
   $("start-btn").textContent = "ورود 🚀";
   if (!data.ok) { showErr("این کد درست نیست. کدت رو از معلم بپرس!"); return; }
   studentName = data.name;
-  config = data.config || {};
-  subjectStatus = data.subjects || {};
+  exams = data.exams || [];
   subjectCache = {};
-  showMenu();
-  prefetchSubjects();
+  if (exams.length) { showExams(); }
+  else { config = data.config || {}; subjectStatus = data.subjects || {}; showMenu(); }
   }, function() {
     $("start-btn").disabled = false;
     $("start-btn").textContent = "ورود 🚀";
@@ -480,7 +494,7 @@ function prefetchSubjects() {
     if (!config[s] || subjectCache[s]) return;
     if (subjectStatus[s] && subjectStatus[s].finished && canRetake(subjectStatus[s])) return; // ری‌ست فقط با کلیک روی کارت
     var entry = { data: null, promise: null };
-    entry.promise = post({ action: "start", code: code, subject: s })
+    entry.promise = post({ action: "start", code: code, examId: currentExam?currentExam.id:"", subjectId: subjIdOf(s), subject: s })
       .then(function(d) { if (d && d.ok) entry.data = d; return d; })
       .catch(function(){return null;});
     subjectCache[s] = entry;
@@ -489,7 +503,7 @@ function prefetchSubjects() {
 function showQuizLoading(s) {
   currentSubject = s;
   var chip = $("subject-chip");
-  chip.textContent = SUBJ_ICON[s] + " " + s;
+  chip.textContent = subjIcon(s) + " " + s;
   chip.className = "chip chip-" + s;
   $("qnum").textContent = "";
   $("progress-fill").style.width = "0%";
@@ -498,8 +512,42 @@ function showQuizLoading(s) {
   clearInterval(timerId);
   show("screen-quiz");
 }
+function showExams() {
+  $("exams-title").textContent = "سلام " + studentName + "! خوش اومدی 🎉";
+  var grid = $("exam-grid"); grid.innerHTML = "";
+  exams.forEach(function(ex) {
+    var b = document.createElement("button");
+    b.className = "subj";
+    var done = 0, total = ex.subjects.length;
+    ex.subjects.forEach(function(s){ if (s.status && s.status.finished) done++; });
+    b.innerHTML = '<span class="ic">🗓️</span><span class="nm"></span><span class="st"></span>';
+    b.childNodes[1].textContent = ex.title;
+    b.childNodes[2].textContent = (ex.date ? "📅 " + ex.date + " — " : "") + fa(done) + " از " + fa(total) + " درس تموم شده";
+    b.addEventListener("click", function(){ pickExam(ex); });
+    grid.appendChild(b);
+  });
+  show("screen-exams");
+}
+function pickExam(ex) {
+  if (inputBlocked()) return;
+  ensureAudio(); sfx.chime();
+  currentExam = ex;
+  config = ex.config || {};
+  examSubjects = ex.subjects || [];
+  SUBJECTS = examSubjects.map(function(s){ return s.name; });
+  subjectStatus = {};
+  examSubjects.forEach(function(s){
+    subjectStatus[s.name] = s.status || {};
+    config[s.name] = !s.locked;
+  });
+  subjectCache = {};
+  showMenu();
+  prefetchSubjects();
+}
 function showMenu() {
-  $("menu-title").textContent = "سلام " + studentName + "! خوش اومدی 🎉";
+  $("menu-title").textContent = currentExam ? currentExam.title : ("سلام " + studentName + "! خوش اومدی 🎉");
+  var ms = $("menu-sub");
+  if (ms) ms.textContent = "سلام " + studentName + "! کدوم درس رو می‌خوای آزمون بدی؟" + (currentExam && currentExam.date ? " (📅 " + currentExam.date + ")" : "");
   var grid = $("subj-grid"); grid.innerHTML = "";
   SUBJECTS.forEach(function(s) {
     var st = subjectStatus[s] || {};
@@ -510,9 +558,9 @@ function showMenu() {
     else if (st.finished) status = canRetake(st)
       ? "🔄 دوباره بده (قبلی: " + fa(st.percent) + "٪) — " + attemptsLeftText(st)
       : "✅ تموم شده: " + fa(st.percent) + "٪";
-    else if (st.answered > 0) status = "▶️ ادامه: " + fa(st.answered) + " از ۲۰";
+    else if (st.answered > 0) status = "▶️ ادامه: " + fa(st.answered) + " از " + fa(subjQcount(s));
     else status = "🚀 شروع آزمون";
-    b.innerHTML = '<span class="ic">' + SUBJ_ICON[s] + '</span><span class="nm">' + s + '</span><span class="st">' + status + "</span>";
+    b.innerHTML = '<span class="ic">' + subjIcon(s) + '</span><span class="nm"></span><span class="st">' + status + "</span>"; b.childNodes[1].textContent = s;
     b.addEventListener("click", function(){pickSubject(s);});
     grid.appendChild(b);
   });
@@ -521,13 +569,14 @@ function showMenu() {
 
 function pickSubject(s) {
   if (inputBlocked()) return;
+  currentSubjectId = subjIdOf(s);
   ensureAudio(); if(config[s]) sfx.chime(); else sfx.lockedSoft();
   if (!config[s]) return;
   var st = subjectStatus[s] || {};
   var retake = canRetake(st); // دفعات مجاز مانده: آزمون تمام‌شده دوباره از اول
   if (retake) {
     delete subjectCache[s];
-    try { localStorage.removeItem("quiz5_" + code + "_" + s); } catch(e){}
+    try { localStorage.removeItem("quiz5_" + code + "_" + (currentExam?currentExam.id:"") + "_" + currentSubjectId); } catch(e){}
     subjectStatus[s] = { answered: 0, finished: false, attempts: attemptsUsed(st), history: st.history || [] };
   }
   // instant next screen, no waiting on the server to paint
@@ -540,7 +589,7 @@ function pickSubject(s) {
   var cached = subjectCache[s];
   var dataPromise = (cached && cached.data) ? Promise.resolve(cached.data)
     : (cached && cached.promise) ? cached.promise
-    : post({ action: "start", code: code, subject: s });
+    : post({ action: "start", code: code, examId: currentExam?currentExam.id:"", subjectId: currentSubjectId, subject: s });
   dataPromise.then(handlePick, function() { handlePick(null); });
   function handlePick(data) {
   if (!data || !data.ok) {
@@ -549,10 +598,11 @@ function pickSubject(s) {
     var er = $("menu-err"); er.textContent = "اتصال به سرور برقرار نشد 😕 دوباره تلاش کن."; er.style.display = "block";
     return;
   }
-  if (data.config) config = data.config;
+  if (data.config) { var keepLocks = {}; SUBJECTS.forEach(function(x){ keepLocks[x]=config[x]; }); config = data.config; SUBJECTS.forEach(function(x){ config[x]=keepLocks[x]; }); }
+  if (data.questions) { QUESTIONS = data.questions; QUESTIONS.forEach(function(q){ q.subject = s; }); }
   answers = data.answers || {};
   try {
-    var local = JSON.parse(localStorage.getItem("quiz5_" + code + "_" + s) || "{}");
+    var local = JSON.parse(localStorage.getItem("quiz5_" + code + "_" + (currentExam?currentExam.id:"") + "_" + currentSubjectId) || "{}");
     for (var k in local) if (!(k in answers)) answers[k] = local[k];
   } catch(e){}
   if (typeof data.attempts === "number" || data.history) {
@@ -564,10 +614,10 @@ function pickSubject(s) {
     showResult(data.result, answers, data.history || st.history); return;
   }
   if (st.finished && !retake) return;
-  included = QUESTIONS.map(function(q, i){return i;}).filter(function(i){return QUESTIONS[i].subject === s;});
+  included = QUESTIONS.map(function(q, i){return i;});
   TOTAL = included.length;
-  order = shuffled(included, "quiz5-" + code + "-" + s);
-  pos = order.findIndex(function(qi){return !(qi in answers);});
+  order = shuffled(included, "quiz5-" + code + "-" + (currentExam?currentExam.id:"") + "-" + currentSubjectId);
+  pos = order.findIndex(function(qi){return !(QUESTIONS[qi].id in answers);});
   if (pos === -1) { finishQuiz(); return; }
   renderQuestion();
   }
@@ -578,17 +628,17 @@ function renderQuestion() {
   lockInput(250);
   var qi = order[pos], q = QUESTIONS[qi];
   var chip = $("subject-chip");
-  chip.textContent = SUBJ_ICON[q.subject] + " " + q.subject;
+  chip.textContent = subjIcon(q.subject) + " " + q.subject;
   chip.className = "chip chip-" + q.subject;
   $("qnum").textContent = "سؤال " + fa(pos + 1) + " از " + fa(TOTAL);
   $("progress-fill").style.width = (pos / TOTAL * 100) + "%";
   var qt=$("question-text"); qt.textContent=q.q; qt.classList.remove("slidein"); void qt.offsetWidth; qt.classList.add("slidein");
-  var optIdx = shuffled([0,1,2,3], "quiz5-" + code + "-q" + qi);
+  var optIdx = shuffled(q.options.map(function(_,oi){return oi;}), "quiz5-" + code + "-q" + q.id);
   var box = $("options"); box.innerHTML = "";
   optIdx.forEach(function(oi, k) {
     var b = document.createElement("button");
     b.className = "opt";
-    var badge = document.createElement("span"); badge.className = "badge"; badge.textContent = ["الف","ب","ج","د"][k];
+    var badge = document.createElement("span"); badge.className = "badge"; badge.textContent = ["الف","ب","ج","د","هـ","و"][k] || fa(k+1);
     var txt = document.createElement("span"); txt.textContent = q.options[oi];
     b.appendChild(badge); b.appendChild(txt);
     b.addEventListener("click", function(){answer(qi, oi, b);});
@@ -625,7 +675,7 @@ function answer(qi, chosen, btn) {
   lockInput(250);
   clearInterval(timerId);
   if (btn) { btn.classList.add("picked"); sfx.pop(); setMascot("😄",true); } else { sfx.buzz(); setMascot("😅"); }
-  answers[qi] = chosen;
+  answers[QUESTIONS[qi].id] = chosen;
   saveRemote();
   setTimeout(function() {
     pos++;
@@ -637,7 +687,7 @@ function answer(qi, chosen, btn) {
 function finishQuiz() {
   clearInterval(timerId);
   var correct = 0;
-  for (var ii = 0; ii < included.length; ii++) if (answers[included[ii]] === QUESTIONS[included[ii]].answer) correct++;
+  for (var ii = 0; ii < included.length; ii++) if (answers[QUESTIONS[included[ii]].id] === QUESTIONS[included[ii]].answer) correct++;
   var wrong = TOTAL - correct;
   var percent = Math.round(correct / TOTAL * 100);
   var result = { correct: correct, wrong: wrong, percent: percent };
@@ -650,10 +700,10 @@ function finishQuiz() {
     subjectCache[currentSubject].data = { ok: true, answers: Object.assign({}, answers), config: config, finished: true, result: result };
   showResult(result, answers, localHistory);
   var subj = currentSubject, ans = Object.assign({}, answers);
-  post({ action: "finish", code: code, subject: subj, answers: ans, correct: correct, wrong: wrong, percent: percent })
+  post({ action: "finish", code: code, examId: currentExam?currentExam.id:"", subjectId: currentSubjectId, subject: subj, answers: ans, correct: correct, wrong: wrong, percent: percent })
     .then(function(data) {
       if (data && data.ok && data.result) {
-        if (data.config) config = data.config;
+        if (data.config) { var kl2={}; SUBJECTS.forEach(function(x){kl2[x]=config[x];}); config=data.config; SUBJECTS.forEach(function(x){config[x]=kl2[x];}); }
         subjectStatus[subj] = Object.assign({}, subjectStatus[subj],
           { answered: TOTAL, finished: true, correct: data.result.correct, wrong: data.result.wrong, percent: data.result.percent,
             attempts: (typeof data.attempts === "number" ? data.attempts : subjectStatus[subj].attempts),
@@ -668,10 +718,10 @@ function finishQuiz() {
 function renderReview(ans) {
   var box = $("review"); box.innerHTML = "";
   var h = document.createElement("h2"); h.textContent = "📝 جواب سؤال‌ها"; box.appendChild(h);
-  var idxs = QUESTIONS.map(function(q, i){return i;}).filter(function(i){return QUESTIONS[i].subject === currentSubject;});
+  var idxs = QUESTIONS.map(function(q, i){return i;});
   idxs.forEach(function(qi, n) {
     var q = QUESTIONS[qi];
-    var chosen = ans ? ans[qi] : undefined;
+    var chosen = ans ? ans[q.id] : undefined;
     var isOk = chosen === q.answer;
     var div = document.createElement("div");
     div.className = "rev-item " + (isOk ? "ok" : "bad");
@@ -688,7 +738,7 @@ function renderReview(ans) {
   });
 }
 function showResult(r, reviewAnswers, history) {
-  $("result-name").textContent = studentName + " — آزمون " + currentSubject + " " + SUBJ_ICON[currentSubject];
+  $("result-name").textContent = studentName + " — " + (currentExam?currentExam.title+" — ":"") + currentSubject + " " + subjIcon(currentSubject);
   $("r-correct").textContent = fa(r.correct);
   $("r-wrong").textContent = fa(r.wrong);
   $("r-percent").textContent = fa(r.percent) + "٪";
@@ -714,10 +764,18 @@ $("result-back").addEventListener("click", function() {
   sfx.blip();
   showMenu();
   post({ action: "start", code: code }).then(function(data) {
-    if (data && data.ok) {
-      config = data.config || config;
-      subjectStatus = data.subjects || subjectStatus;
+    if (data && data.ok && data.exams) {
+      exams = data.exams;
+      for (var i=0;i<exams.length;i++) if (currentExam && exams[i].id===currentExam.id) {
+        var keepId = currentExam.id;
+        currentExam = exams[i]; config = currentExam.config || {};
+        examSubjects = currentExam.subjects || [];
+        SUBJECTS = examSubjects.map(function(s){return s.name;});
+        subjectStatus = {};
+        examSubjects.forEach(function(s){ subjectStatus[s.name]=s.status||{}; config[s.name]=!s.locked; });
+      }
       if (!$("screen-menu").classList.contains("hidden")) showMenu();
+      if (!$("screen-exams").classList.contains("hidden")) showExams();
       prefetchSubjects();
     }
   }).catch(function() {});
@@ -752,7 +810,10 @@ function showTeach(){
   show("screen-teach");
 }
 $("teach-btn").addEventListener("click",function(){ if(inputBlocked())return; ensureAudio(); sfx.chime(); showTeach(); });
-$("teach-back").addEventListener("click",function(){ if(inputBlocked())return; sfx.blip(); showMenu(); });
+$("exams-teach-btn").addEventListener("click",function(){ if(inputBlocked())return; ensureAudio(); sfx.chime(); showTeach(); });
+$("menu-exams-btn").addEventListener("click",function(){ if(inputBlocked())return; sfx.blip(); showExams(); });
+$("result-exams").addEventListener("click",function(){ if(inputBlocked())return; sfx.blip(); showExams(); post({action:"start",code:code}).then(function(d){ if(d&&d.ok&&d.exams){exams=d.exams; if(!$("screen-exams").classList.contains("hidden")) showExams();} }).catch(function(){}); });
+$("teach-back").addEventListener("click",function(){ if(inputBlocked())return; sfx.blip(); if(currentExam) showMenu(); else showExams(); });
 $("math-back").addEventListener("click",function(){ if(inputBlocked())return; sfx.blip(); showTeach(); });
 Array.prototype.forEach.call(document.querySelectorAll(".vidcard"),function(b){
   b.addEventListener("click",function(){
