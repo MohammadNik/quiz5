@@ -6,7 +6,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <script>
-var APP_VERSION = "20261213122500";
+var APP_VERSION = "20261213044903";
 (function(){try{
   if(location.search&&window.history&&history.replaceState)history.replaceState(null,'',location.pathname);
   var xhr=new XMLHttpRequest();
@@ -407,21 +407,38 @@ function maxAttemptsVal() {
   return (m === 0 || m === 1 || m === 2 || m === 3) ? m : 1;
 }
 function attemptsLabel(m) { return m === 0 ? "نامحدود ♾️" : fa(m) + " بار"; }
-function saveConfig(next, msg, btn) {
+// ذخیره‌ها صف‌بندی می‌شن و هر کدوم فقط فیلد خودش رو روی آخرین تنظیمات اعمال می‌کنه؛
+// وگرنه جواب دیررسِ یک ذخیره، انتخاب جدیدتر (مثل «دو بار») رو با کپی قدیمی بازنویسی می‌کرد.
+var saveQueue = Promise.resolve();
+var pendingPatches = [];
+function saveConfig(patch, msg, btn) {
   if (btn) btn.disabled = true;
   hideErr("config-err"); hideErr("config-ok");
-  return post({ action: "setConfig", key: teacherKey, config: next }).then(function(data) {
-    if (!data.ok) throw new Error("rejected");
-    config = data.config;
-    pendingCodes = null;
-    renderSubjects();
-    var ok = $("config-ok");
-    ok.textContent = msg;
-    ok.style.display = "block"; sfx.success();
-  }).catch(function(e) {
-    showErr("config-err", "ذخیره نشد. دوباره تلاش کن.");
-    renderSubjects();
-  }).finally(function() { if (btn) btn.disabled = false; });
+  config = Object.assign({}, config, patch);
+  pendingPatches.push(patch);
+  renderSubjects();
+  var job = saveQueue.then(function() {
+    var next = Object.assign({}, config);
+    return post({ action: "setConfig", key: teacherKey, config: next }).then(function(data) {
+      if (!data.ok) throw new Error("rejected");
+      config = data.config;
+      var i = pendingPatches.indexOf(patch);
+      if (i !== -1) pendingPatches.splice(i, 1);
+      pendingPatches.forEach(function(p) { config = Object.assign({}, config, p); });
+      pendingCodes = null;
+      renderSubjects();
+      var ok = $("config-ok");
+      ok.textContent = msg;
+      ok.style.display = "block"; sfx.success();
+    }).catch(function(e) {
+      var i = pendingPatches.indexOf(patch);
+      if (i !== -1) pendingPatches.splice(i, 1);
+      showErr("config-err", "ذخیره نشد. دوباره تلاش کن.");
+      renderSubjects();
+    }).finally(function() { if (btn) btn.disabled = false; });
+  });
+  saveQueue = job.catch(function() {});
+  return job;
 }
 function renderAnswersToggle() {
   var mode = showMode();
@@ -476,9 +493,8 @@ $("specific-search").addEventListener("input", renderSpecificList);
 Array.prototype.forEach.call(document.querySelectorAll('input[name="maxAttempts"]'), function(r) {
   r.addEventListener("change", function() {
     if (!r.checked) return;
-    var next = Object.assign({}, config);
-    next.maxAttempts = parseInt(r.value, 10);
-    saveConfig(next, "تعداد دفعات آزمون شد: " + attemptsLabel(next.maxAttempts) + " 🔁", null);
+    var patch = { maxAttempts: parseInt(r.value, 10) };
+    saveConfig(patch, "تعداد دفعات آزمون شد: " + attemptsLabel(patch.maxAttempts) + " 🔁", null);
   });
 });
 Array.prototype.forEach.call(document.querySelectorAll('input[name="showMode"]'), function(r) {
@@ -492,14 +508,13 @@ Array.prototype.forEach.call(document.querySelectorAll('input[name="showMode"]')
 $("answers-save").addEventListener("click", function() {
   var mode = "none";
   Array.prototype.forEach.call(document.querySelectorAll('input[name="showMode"]'), function(r){ if (r.checked) mode = r.value; });
-  var next = Object.assign({}, config);
-  next.showAnswersMode = mode;
-  next.showAnswersCodes = (pendingCodes || config.showAnswersCodes || []).slice();
-  next.showAnswers = mode === "all";
+  var patch = { showAnswersMode: mode,
+    showAnswersCodes: (pendingCodes || config.showAnswersCodes || []).slice(),
+    showAnswers: mode === "all" };
   var msg = mode === "all" ? "نمایش جواب‌ها برای همه روشن شد 👀" :
-    mode === "specific" ? "جواب‌ها فقط برای " + fa(next.showAnswersCodes.length) + " نفر خاص نشون داده می‌شه 🎯" :
+    mode === "specific" ? "جواب‌ها فقط برای " + fa(patch.showAnswersCodes.length) + " نفر خاص نشون داده می‌شه 🎯" :
     "نمایش جواب‌ها خاموش شد 🙈";
-  saveConfig(next, msg, $("answers-save"));
+  saveConfig(patch, msg, $("answers-save"));
 });
 function renderSubjects() {
   renderAnswersToggle();
@@ -522,9 +537,9 @@ function renderSubjects() {
 }
 
 function toggleSubject(name, btn) {
-  var next = Object.assign({}, config);
-  next[name] = !next[name];
-  saveConfig(next, "درس «" + name + "» " + (next[name] ? "باز شد 🔓" : "قفل شد 🔒"), btn);
+  var patch = {};
+  patch[name] = !config[name];
+  saveConfig(patch, "درس «" + name + "» " + (patch[name] ? "باز شد 🔓" : "قفل شد 🔒"), btn);
 }
 
 var ORDINALS = ["بار اول","بار دوم","بار سوم","بار چهارم","بار پنجم","بار ششم","بار هفتم","بار هشتم","بار نهم","بار دهم"];
