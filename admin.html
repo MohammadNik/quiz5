@@ -6,71 +6,90 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <script>
-const APP_VERSION = "20261213101200";
-(function(){try{if(location.search)history.replaceState(null,'',location.pathname);fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(html){var m=html.match(/APP_VERSION\s*=\s*["']([^"']+)["']/);if(!m)return;var remote=m[1];if(remote!==APP_VERSION){var key='app-reloaded:'+location.pathname+':'+remote;if(!sessionStorage.getItem(key)){sessionStorage.setItem(key,'1');location.reload();}}}).catch(function(){});}catch(e){}})();
+var APP_VERSION = "20261213030000";
+(function(){try{
+  if(location.search&&window.history&&history.replaceState)history.replaceState(null,'',location.pathname);
+  var xhr=new XMLHttpRequest();
+  xhr.open('GET',location.pathname+'?check='+Date.now(),true);
+  xhr.onreadystatechange=function(){
+    if(xhr.readyState!==4)return;
+    if(xhr.status<200||xhr.status>=300)return;
+    var m=xhr.responseText.match(/APP_VERSION\s*=\s*["']([^"']+)["']/);
+    if(!m||m[1]===APP_VERSION)return;
+    var key='app-reloaded:'+location.pathname+':'+m[1];
+    try{
+      if(window.sessionStorage&&!sessionStorage.getItem(key)){sessionStorage.setItem(key,'1');location.reload();}
+    }catch(e){}
+  };
+  xhr.send(null);
+}catch(e){}})();
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>مدیریت آزمون کلاس پنجم (ب)</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;700;800;900&display=swap" rel="stylesheet">
 <style>
-*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+*{-webkit-box-sizing:border-box;box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
-body{font-family:"Vazirmatn",Tahoma,"Segoe UI",system-ui,sans-serif;min-height:100dvh;color:#1e1b4b;overflow-x:hidden;background:linear-gradient(160deg,#312e81 0%,#6d28d9 38%,#db2777 72%,#f59e0b 115%);background-attachment:fixed}
-.bg{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:0}
-.blob{position:absolute;border-radius:50%;filter:blur(50px);opacity:.55;animation:float 9s ease-in-out infinite alternate}
-.b1{width:55vmax;height:55vmax;background:#38bdf8;top:-22vmax;inset-inline-start:-18vmax}
-.b2{width:48vmax;height:48vmax;background:#f472b6;bottom:-20vmax;inset-inline-end:-14vmax;animation-delay:-3s}
-.b3{width:34vmax;height:34vmax;background:#a78bfa;top:38%;inset-inline-start:-16vmax;animation-delay:-5s}
-.b4{width:30vmax;height:30vmax;background:#fbbf24;top:12%;inset-inline-end:-12vmax;opacity:.4;animation-delay:-7s}
-@keyframes float{from{transform:translateY(-3vh) scale(1)}to{transform:translateY(4vh) scale(1.12)}}
-.star{position:absolute;font-size:clamp(22px,5vw,38px);opacity:.85;animation:bob 3.4s ease-in-out infinite alternate;filter:drop-shadow(0 6px 12px rgba(0,0,0,.3))}
-.s1{top:6%;inset-inline-start:7%}.s2{top:14%;inset-inline-end:9%;animation-delay:-1s}.s3{bottom:10%;inset-inline-start:6%;animation-delay:-2s}.s4{bottom:16%;inset-inline-end:7%;animation-delay:-.5s}.s5{top:46%;inset-inline-end:3%;animation-delay:-2.6s}
-@keyframes bob{from{transform:translateY(0) rotate(-6deg)}to{transform:translateY(-16px) rotate(8deg)}}
-.wrap{position:relative;z-index:1;width:100%;min-height:100dvh;display:flex;align-items:stretch;justify-content:center;padding:clamp(10px,2.5vmin,28px)}
-.card{width:100%;max-width:640px;margin:auto;background:rgba(255,255,255,.86);backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);border:1px solid rgba(255,255,255,.65);border-radius:clamp(24px,5vw,36px);padding:clamp(22px,5vmin,44px) clamp(18px,5vw,40px);box-shadow:0 30px 80px rgba(30,10,80,.45),inset 0 1px 0 #fff;animation:pop .45s cubic-bezier(.2,1.4,.4,1)}
-@keyframes pop{from{opacity:0;transform:translateY(26px) scale(.97)}to{opacity:1;transform:none}}
-@media(max-width:640px){.wrap{padding:0}.card{max-width:none;min-height:100dvh;border-radius:0;border:none;display:flex;flex-direction:column;justify-content:center;padding:28px 20px calc(28px + env(safe-area-inset-bottom))}}
-h1{font-size:clamp(26px,6.5vw,38px);font-weight:900;text-align:center;background:linear-gradient(90deg,#6d28d9,#db2777);-webkit-background-clip:text;background-clip:text;color:transparent;margin-bottom:8px;line-height:1.5}
-.sub{text-align:center;color:#4b5563;font-size:clamp(15px,4vw,18px);margin-bottom:24px;line-height:2.1;font-weight:500}
-.btn{width:100%;padding:18px;margin-top:18px;font-size:clamp(19px,5vw,23px);font-weight:800;font-family:inherit;color:#fff;border:none;border-radius:20px;cursor:pointer;background:linear-gradient(90deg,#7c3aed,#db2777,#f59e0b);background-size:180% 100%;box-shadow:0 14px 32px rgba(219,39,119,.45);transition:transform .15s,box-shadow .15s,background-position .4s}
-.btn:hover{background-position:90% 0;transform:translateY(-2px);box-shadow:0 18px 38px rgba(219,39,119,.55)}
-.btn:active{transform:scale(.97)}
-.btn:disabled{opacity:.55;transform:none}
-.err{display:none;background:#fef2f2;color:#b91c1c;border:2px solid #fecaca;border-radius:16px;padding:13px;margin-top:16px;text-align:center;font-size:16px;line-height:1.9;font-weight:600;animation:shake .4s}
-@keyframes shake{0%,100%{transform:none}25%{transform:translateX(6px)}75%{transform:translateX(-6px)}}
+body{font-family:"Vazirmatn",Tahoma,"Segoe UI",system-ui,sans-serif;min-height:100vh;min-height:100dvh;color:#1e1b4b;overflow-x:hidden;background-color:#312e81;background:linear-gradient(160deg,#312e81 0%,#6d28d9 38%,#db2777 72%,#f59e0b 115%);background-attachment:fixed}
+.bg{position:fixed;top:0;right:0;bottom:0;left:0;inset:0;overflow:hidden;pointer-events:none;z-index:0}
+.blob{position:absolute;border-radius:50%;filter:blur(50px);opacity:.55;-webkit-animation:float 9s ease-in-out infinite alternate;animation:float 9s ease-in-out infinite alternate}
+.b1{width:55vmax;height:55vmax;background:#38bdf8;top:-22vmax;right:-18vmax;inset-inline-start:-18vmax}
+.b2{width:48vmax;height:48vmax;background:#f472b6;bottom:-20vmax;left:-14vmax;inset-inline-end:-14vmax;animation-delay:-3s}
+.b3{width:34vmax;height:34vmax;background:#a78bfa;top:38%;right:-16vmax;inset-inline-start:-16vmax;animation-delay:-5s}
+.b4{width:30vmax;height:30vmax;background:#fbbf24;top:12%;left:-12vmax;inset-inline-end:-12vmax;opacity:.4;animation-delay:-7s}
+@-webkit-keyframes float{from{-webkit-transform:translateY(-3vh) scale(1);transform:translateY(-3vh) scale(1)}to{-webkit-transform:translateY(4vh) scale(1.12);transform:translateY(4vh) scale(1.12)}}
+@keyframes float{from{-webkit-transform:translateY(-3vh) scale(1);transform:translateY(-3vh) scale(1)}to{-webkit-transform:translateY(4vh) scale(1.12);transform:translateY(4vh) scale(1.12)}}
+.star{position:absolute;font-size:5vw;font-size:clamp(22px,5vw,38px);opacity:.85;-webkit-animation:bob 3.4s ease-in-out infinite alternate;animation:bob 3.4s ease-in-out infinite alternate;filter:drop-shadow(0 6px 12px rgba(0,0,0,.3))}
+.s1{top:6%;right:7%;inset-inline-start:7%}.s2{top:14%;left:9%;inset-inline-end:9%;animation-delay:-1s}.s3{bottom:10%;right:6%;inset-inline-start:6%;animation-delay:-2s}.s4{bottom:16%;left:7%;inset-inline-end:7%;animation-delay:-.5s}.s5{top:46%;left:3%;inset-inline-end:3%;animation-delay:-2.6s}
+@-webkit-keyframes bob{from{-webkit-transform:translateY(0) rotate(-6deg);transform:translateY(0) rotate(-6deg)}to{-webkit-transform:translateY(-16px) rotate(8deg);transform:translateY(-16px) rotate(8deg)}}
+@keyframes bob{from{-webkit-transform:translateY(0) rotate(-6deg);transform:translateY(0) rotate(-6deg)}to{-webkit-transform:translateY(-16px) rotate(8deg);transform:translateY(-16px) rotate(8deg)}}
+.wrap{position:relative;z-index:1;width:100%;min-height:100vh;min-height:100dvh;display:-webkit-flex;display:flex;-webkit-align-items:stretch;align-items:stretch;-webkit-justify-content:center;justify-content:center;padding:2.5vmin;padding:clamp(10px,2.5vmin,28px)}
+.card{width:100%;max-width:640px;margin:auto;background:rgba(255,255,255,.86);backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);border:1px solid rgba(255,255,255,.65);border-radius:5vw;border-radius:clamp(24px,5vw,36px);padding:5vmin 5vw;padding:clamp(22px,5vmin,44px) clamp(18px,5vw,40px);box-shadow:0 30px 80px rgba(30,10,80,.45),inset 0 1px 0 #fff;-webkit-animation:pop .45s cubic-bezier(.2,1.4,.4,1);animation:pop .45s cubic-bezier(.2,1.4,.4,1)}
+@-webkit-keyframes pop{from{opacity:0;-webkit-transform:translateY(26px) scale(.97);transform:translateY(26px) scale(.97)}to{opacity:1;-webkit-transform:none;transform:none}}
+@keyframes pop{from{opacity:0;-webkit-transform:translateY(26px) scale(.97);transform:translateY(26px) scale(.97)}to{opacity:1;-webkit-transform:none;transform:none}}
+@media(max-width:640px){.wrap{padding:0}.card{max-width:none;min-height:100vh;min-height:100dvh;border-radius:0;border:none;display:-webkit-flex;display:flex;-webkit-flex-direction:column;flex-direction:column;-webkit-justify-content:center;justify-content:center;padding:28px 20px;padding:28px 20px calc(28px + env(safe-area-inset-bottom))}}
+h1{font-size:6.5vw;font-size:clamp(26px,6.5vw,38px);font-weight:900;text-align:center;color:#6d28d9;margin-bottom:8px;line-height:1.5}
+.sub{text-align:center;color:#4b5563;font-size:4vw;font-size:clamp(15px,4vw,18px);margin-bottom:24px;line-height:2.1;font-weight:500}
+.btn{width:100%;padding:18px;margin-top:18px;font-size:5vw;font-size:clamp(19px,5vw,23px);font-weight:800;font-family:inherit;color:#fff;border:none;border-radius:20px;cursor:pointer;background-color:#7c3aed;background:linear-gradient(90deg,#7c3aed,#db2777,#f59e0b);background-size:180% 100%;box-shadow:0 14px 32px rgba(219,39,119,.45);-webkit-transition:transform .15s,box-shadow .15s,background-position .4s;transition:transform .15s,box-shadow .15s,background-position .4s}
+.btn:hover{background-position:90% 0;-webkit-transform:translateY(-2px);transform:translateY(-2px);box-shadow:0 18px 38px rgba(219,39,119,.55)}
+.btn:active{-webkit-transform:scale(.97);transform:scale(.97)}
+.btn:disabled{opacity:.55;-webkit-transform:none;transform:none}
+.err{display:none;background:#fef2f2;color:#b91c1c;border:2px solid #fecaca;border-radius:16px;padding:13px;margin-top:16px;text-align:center;font-size:16px;line-height:1.9;font-weight:600;-webkit-animation:shake .4s;animation:shake .4s}
+@-webkit-keyframes shake{0%,100%{-webkit-transform:none;transform:none}25%{-webkit-transform:translateX(6px);transform:translateX(6px)}75%{-webkit-transform:translateX(-6px);transform:translateX(-6px)}}
+@keyframes shake{0%,100%{-webkit-transform:none;transform:none}25%{-webkit-transform:translateX(6px);transform:translateX(6px)}75%{-webkit-transform:translateX(-6px);transform:translateX(-6px)}}
 .hidden{display:none!important}
 
-.wrap{align-items:flex-start}
+.wrap{-webkit-align-items:flex-start;align-items:flex-start}
 .card{max-width:860px}
-@media(max-width:640px){.card{justify-content:flex-start}}
-h2{font-size:clamp(19px,5vw,24px);font-weight:900;color:#4c1d95;margin-bottom:14px}
-input[type=password]{width:100%;padding:18px;font-size:22px;font-weight:700;text-align:center;letter-spacing:4px;border:3px solid #ddd6fe;border-radius:20px;outline:none;font-family:inherit;direction:ltr;background:rgba(255,255,255,.92);color:#4c1d95;transition:border-color .2s,box-shadow .2s}
+@media(max-width:640px){.card{-webkit-justify-content:flex-start;justify-content:flex-start}}
+h2{font-size:5vw;font-size:clamp(19px,5vw,24px);font-weight:900;color:#4c1d95;margin-bottom:14px}
+input[type=password]{width:100%;padding:18px;font-size:22px;font-weight:700;text-align:center;letter-spacing:4px;border:3px solid #ddd6fe;border-radius:20px;outline:none;font-family:inherit;direction:ltr;background:rgba(255,255,255,.92);color:#4c1d95;-webkit-transition:border-color .2s,box-shadow .2s;transition:border-color .2s,box-shadow .2s}
 input[type=password]:focus{border-color:#db2777;box-shadow:0 0 0 6px rgba(219,39,119,.18)}
 .btn.small{width:auto;padding:11px 24px;margin-top:0;font-size:16px;border-radius:999px}
 .okmsg{display:none;background:#f0fdf4;color:#166534;border:2px solid #bbf7d0;border-radius:16px;padding:13px;margin-top:16px;text-align:center;font-size:16px;font-weight:700}
-.subjects{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px}
-.subject{border:3px solid rgba(255,255,255,.8);border-radius:24px;padding:20px 10px;text-align:center;transition:transform .2s,box-shadow .2s;box-shadow:0 12px 26px rgba(30,10,80,.18)}
-.subject:hover{transform:translateY(-4px)}
+.subjects{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));grid-gap:14px;gap:14px}
+.subject{border:3px solid rgba(255,255,255,.8);border-radius:24px;padding:20px 10px;text-align:center;-webkit-transition:transform .2s,box-shadow .2s;transition:transform .2s,box-shadow .2s;box-shadow:0 12px 26px rgba(30,10,80,.18)}
+.subject:hover{-webkit-transform:translateY(-4px);transform:translateY(-4px)}
 .subject .icon{font-size:42px;filter:drop-shadow(0 8px 12px rgba(0,0,0,.25))}
 .subject .name{font-size:21px;font-weight:900;margin:8px 0 2px}
 .subject .state{font-size:15px;margin-bottom:14px;font-weight:700}
-.subject.open{background:linear-gradient(160deg,#dcfce7,#86efac)}
+.subject.open{background-color:#dcfce7;background:linear-gradient(160deg,#dcfce7,#86efac)}
 .subject.open .state{color:#166534}
-.subject.locked{background:linear-gradient(160deg,#fee2e2,#fca5a5)}
+.subject.locked{background-color:#fee2e2;background:linear-gradient(160deg,#fee2e2,#fca5a5)}
 .subject.locked .state{color:#991b1b}
-.toggle{padding:11px 26px;font-size:16px;font-weight:800;font-family:inherit;color:#fff;border:none;border-radius:999px;cursor:pointer;box-shadow:0 8px 18px rgba(0,0,0,.25);transition:transform .15s}
-.toggle:hover{transform:scale(1.06)}.toggle:active{transform:scale(.95)}
-.subject.open .toggle{background:linear-gradient(90deg,#dc2626,#f97316)}
-.subject.locked .toggle{background:linear-gradient(90deg,#16a34a,#22c55e)}
+.toggle{padding:11px 26px;font-size:16px;font-weight:800;font-family:inherit;color:#fff;border:none;border-radius:999px;cursor:pointer;box-shadow:0 8px 18px rgba(0,0,0,.25);-webkit-transition:transform .15s;transition:transform .15s}
+.toggle:hover{-webkit-transform:scale(1.06);transform:scale(1.06)}.toggle:active{-webkit-transform:scale(.95);transform:scale(.95)}
+.subject.open .toggle{background-color:#dc2626;background:linear-gradient(90deg,#dc2626,#f97316)}
+.subject.locked .toggle{background-color:#16a34a;background:linear-gradient(90deg,#16a34a,#22c55e)}
 .toggle:disabled{opacity:.55}
-.headrow{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px;flex-wrap:wrap}
+.headrow{display:-webkit-flex;display:flex;-webkit-justify-content:space-between;justify-content:space-between;-webkit-align-items:center;align-items:center;margin-bottom:14px;-webkit-flex-wrap:wrap;flex-wrap:wrap}
 .headrow h2{margin-bottom:0}
 .tablewrap{overflow-x:auto;border-radius:18px;box-shadow:inset 0 0 0 1px #e9d5ff}
 table{width:100%;border-collapse:collapse;font-size:16px;min-width:580px;background:rgba(255,255,255,.75)}
-th{background:linear-gradient(90deg,#6d28d9,#db2777);color:#fff;padding:13px 8px;text-align:center;font-weight:800}
+th{background-color:#6d28d9;background:linear-gradient(90deg,#6d28d9,#db2777);color:#fff;padding:13px 8px;text-align:center;font-weight:800}
 td{padding:12px 8px;text-align:center;border-bottom:1px solid #ede9fe;font-weight:600}
 td.name{text-align:right;font-weight:800;color:#312e81}
-tbody tr{transition:background .15s}
+tbody tr{-webkit-transition:background .15s;transition:background .15s}
 tbody tr:hover td{background:#faf5ff}
 tr.done td{background:#f0fdf4}
 .badge{padding:4px 14px;border-radius:999px;font-size:14px;font-weight:800;white-space:nowrap}
@@ -82,25 +101,25 @@ tr.done td{background:#f0fdf4}
 .answers-box .desc{color:#374151;font-weight:600;line-height:1.9;margin-bottom:12px}
 .answers-box .state{font-weight:900;margin-bottom:12px}
 .answers-box.on{border-color:#22c55e;background:#f0fdf4}
-.answers-box .toggle{background:linear-gradient(90deg,#16a34a,#22c55e)}
-.answers-box.on .toggle{background:linear-gradient(90deg,#dc2626,#f97316)}
+.answers-box .toggle{background-color:#16a34a;background:linear-gradient(90deg,#16a34a,#22c55e)}
+.answers-box.on .toggle{background-color:#dc2626;background:linear-gradient(90deg,#dc2626,#f97316)}
 .summary{text-align:center;color:#374151;font-size:16px;margin-bottom:16px;line-height:2;font-weight:700}
 
-input[type=text]{width:100%;padding:16px;font-size:19px;font-weight:700;text-align:center;border:3px solid #ddd6fe;border-radius:20px;outline:none;font-family:inherit;background:rgba(255,255,255,.92);color:#4c1d95;transition:border-color .2s,box-shadow .2s}
+input[type=text]{width:100%;padding:16px;font-size:19px;font-weight:700;text-align:center;border:3px solid #ddd6fe;border-radius:20px;outline:none;font-family:inherit;background:rgba(255,255,255,.92);color:#4c1d95;-webkit-transition:border-color .2s,box-shadow .2s;transition:border-color .2s,box-shadow .2s}
 input[type=text]:focus{border-color:#db2777;box-shadow:0 0 0 6px rgba(219,39,119,.18)}
-.addrow{display:flex;gap:12px;flex-wrap:wrap}
-.addrow input{flex:1;min-width:200px}
+.addrow{display:-webkit-flex;display:flex;-webkit-flex-wrap:wrap;flex-wrap:wrap}
+.addrow input{-webkit-flex:1;flex:1;min-width:200px}
 .addrow .btn{width:auto;margin-top:0;padding:14px 30px}
-.mrow{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid #ede9fe;flex-wrap:wrap}
-.mrow .mname{font-weight:800;color:#312e81;flex:1;min-width:140px}
+.mrow{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;padding:12px 14px;border-bottom:1px solid #ede9fe;-webkit-flex-wrap:wrap;flex-wrap:wrap}
+.mrow .mname{font-weight:800;color:#312e81;-webkit-flex:1;flex:1;min-width:140px}
 .mrow .mcode{font-weight:800;background:#ede9fe;color:#4c1d95;border-radius:999px;padding:4px 16px;direction:ltr}
-.mbtn{padding:9px 20px;font-size:15px;font-weight:800;font-family:inherit;color:#fff;border:none;border-radius:999px;cursor:pointer;box-shadow:0 6px 14px rgba(0,0,0,.2);transition:transform .15s}
-.mbtn:hover{transform:scale(1.05)}.mbtn:active{transform:scale(.95)}.mbtn:disabled{opacity:.55}
-.mbtn.edit{background:linear-gradient(90deg,#2563eb,#06b6d4)}
-.mbtn.del{background:linear-gradient(90deg,#dc2626,#f97316)}
+.mbtn{padding:9px 20px;font-size:15px;font-weight:800;font-family:inherit;color:#fff;border:none;border-radius:999px;cursor:pointer;box-shadow:0 6px 14px rgba(0,0,0,.2);-webkit-transition:transform .15s;transition:transform .15s}
+.mbtn:hover{-webkit-transform:scale(1.05);transform:scale(1.05)}.mbtn:active{-webkit-transform:scale(.95);transform:scale(.95)}.mbtn:disabled{opacity:.55}
+.mbtn.edit{background-color:#2563eb;background:linear-gradient(90deg,#2563eb,#06b6d4)}
+.mbtn.del{background-color:#dc2626;background:linear-gradient(90deg,#dc2626,#f97316)}
 .mlist{border-radius:18px;box-shadow:inset 0 0 0 1px #e9d5ff;background:rgba(255,255,255,.75);overflow:hidden}
-.detail-btn{display:block;margin:8px auto 0;padding:7px 16px;font-size:14px;font-weight:800;font-family:inherit;color:#fff;border:none;border-radius:999px;cursor:pointer;background:linear-gradient(90deg,#2563eb,#06b6d4);box-shadow:0 6px 14px rgba(0,0,0,.2);transition:transform .15s;white-space:nowrap}
-.detail-btn:hover{transform:scale(1.05)}.detail-btn:active{transform:scale(.95)}.detail-btn:disabled{opacity:.55}
+.detail-btn{display:block;margin:8px auto 0;padding:7px 16px;font-size:14px;font-weight:800;font-family:inherit;color:#fff;border:none;border-radius:999px;cursor:pointer;background-color:#2563eb;background:linear-gradient(90deg,#2563eb,#06b6d4);box-shadow:0 6px 14px rgba(0,0,0,.2);-webkit-transition:transform .15s;transition:transform .15s;white-space:nowrap}
+.detail-btn:hover{-webkit-transform:scale(1.05);transform:scale(1.05)}.detail-btn:active{-webkit-transform:scale(.95);transform:scale(.95)}.detail-btn:disabled{opacity:.55}
 #screen-detail{width:100%;max-width:860px;margin:auto}
 .review{margin:6px 0 10px;text-align:right}
 .review h2{text-align:center}
@@ -112,11 +131,24 @@ input[type=text]:focus{border-color:#db2777;box-shadow:0 0 0 6px rgba(219,39,119
 .rev-mine.ok{color:#15803d}
 .rev-mine.bad{color:#b91c1c}
 .rev-correct{font-weight:800;color:#15803d}
-#screen-admin{width:100%;max-width:860px;margin:auto;display:flex;flex-direction:column;gap:18px}
+#screen-admin{width:100%;max-width:860px;margin:auto;display:-webkit-flex;display:flex;-webkit-flex-direction:column;flex-direction:column;}
 #screen-admin .card{margin:0}
 @media(max-width:640px){#screen-admin{gap:0}#screen-admin .card{min-height:auto;border-radius:0}}
-#mute-btn{position:fixed;top:14px;inset-inline-end:14px;z-index:20;width:54px;height:54px;border-radius:50%;border:2px solid rgba(255,255,255,.7);background:rgba(255,255,255,.85);font-size:26px;cursor:pointer;box-shadow:0 10px 24px rgba(0,0,0,.3);transition:transform .15s}
-#mute-btn:active{transform:scale(.9)}
+#mute-btn{position:fixed;top:14px;left:14px;inset-inline-end:14px;z-index:20;width:54px;height:54px;border-radius:50%;border:2px solid rgba(255,255,255,.7);background:rgba(255,255,255,.85);font-size:26px;cursor:pointer;box-shadow:0 10px 24px rgba(0,0,0,.3);-webkit-transition:transform .15s;transition:transform .15s}
+#mute-btn:active{-webkit-transform:scale(.9);transform:scale(.9)}
+
+/* گوشی‌های قدیمی: جایگزین‌های چیدمان */
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.card{background:rgba(255,255,255,.96)}}
+@supports ((-webkit-background-clip:text) or (background-clip:text)){h1{background:linear-gradient(90deg,#6d28d9,#db2777);-webkit-background-clip:text;background-clip:text;color:transparent}}
+.headrow>*{margin-left:12px;margin-bottom:8px}.headrow>*:last-child{margin-left:0}
+.addrow>*{margin-left:12px}.addrow>*:last-child{margin-left:0}
+.mrow>*{margin-left:10px}.mrow>*:last-child{margin-left:0}
+#screen-admin .card{margin:0 0 18px}
+@media(max-width:640px){#screen-admin .card{margin:0}}
+@supports not (display:grid){
+  .subjects{display:block;overflow:hidden}
+  .subject{float:right;width:46%;margin:2%}
+}
 </style>
 </head>
 <body>
@@ -223,49 +255,107 @@ input[type=text]:focus{border-color:#db2777;box-shadow:0 0 0 6px rgba(219,39,119
 
 </div>
 <script>
-const BACKEND_URL = "https://script.google.com/macros/s/AKfycbxug65Oyjrh-tPJhn_vG8vAvrNcCLSrIZmk5wS7PqCTMGj3qvVPe3CmtzLusCQcJIRk0Q/exec";
-const SUBJECTS = [
+/* سازگاری با گوشی‌های قدیمی: پلی‌فیل‌های سبک */
+(function(){
+  if(!window.Promise){
+    function P(fn){var self=this;self._s=0;self._v=null;self._h=[];
+      function res(v){if(self._s)return;if(v&&typeof v.then==='function'){v.then(res,rej);return;}self._s=1;self._v=v;flush();}
+      function rej(e){if(self._s)return;self._s=2;self._v=e;flush();}
+      function flush(){var hs=self._h;self._h=[];for(var i=0;i<hs.length;i++)(function(h){setTimeout(function(){run(h);},0);})(hs[i]);}
+      function run(h){var cb=self._s===1?h.onF:h.onR;
+        if(typeof cb!=='function'){if(self._s===1)h.res(self._v);else h.rej(self._v);return;}
+        try{h.res(cb(self._v));}catch(e){h.rej(e);}}
+      self.then=function(onF,onR){return new P(function(res2,rej2){var h={onF:onF,onR:onR,res:res2,rej:rej2};
+        if(self._s)setTimeout(function(){run(h);},0);else self._h.push(h);});};
+      self['catch']=function(onR){return self.then(null,onR);};
+      try{fn(res,rej);}catch(e){rej(e);}
+    }
+    P.resolve=function(v){return new P(function(r){r(v);});};
+    P.reject=function(e){return new P(function(r,j){j(e);});};
+    window.Promise=P;
+  }
+  if(window.Promise&&!Promise.prototype['finally']){
+    Promise.prototype['finally']=function(cb){var p=this;
+      return p.then(function(v){cb();return v;},function(e){cb();throw e;});};
+  }
+  if(!Object.assign){Object.assign=function(t){for(var i=1;i<arguments.length;i++){var s=arguments[i];if(!s)continue;for(var k in s)if(Object.prototype.hasOwnProperty.call(s,k))t[k]=s[k];}return t;};}
+  if(!Array.prototype.find){Array.prototype.find=function(fn){for(var i=0;i<this.length;i++)if(fn(this[i],i,this))return this[i];return undefined;};}
+  if(!Array.prototype.findIndex){Array.prototype.findIndex=function(fn){for(var i=0;i<this.length;i++)if(fn(this[i],i,this))return i;return -1;};}
+  try{
+    if(window.Element&&!Element.prototype.closest){
+      Element.prototype.closest=function(sel){var el=this;
+        while(el&&el.nodeType===1){var m=el.matches||el.webkitMatchesSelector||el.msMatchesSelector;
+          if(m&&m.call(el,sel))return el;el=el.parentElement||el.parentNode;}
+        return null;};
+    }
+  }catch(e){}
+  try{
+    var d=document.createElement('div');d.classList.toggle('x',false);
+    if(d.classList.contains('x')&&window.DOMTokenList){
+      var orig=DOMTokenList.prototype.toggle;
+      DOMTokenList.prototype.toggle=function(c,f){
+        if(f===undefined)return orig.call(this,c);
+        if(f){this.add(c);return true;}this.remove(c);return false;};
+    }
+  }catch(e){}
+})();
+</script>
+<script>
+var BACKEND_URL = "https://script.google.com/macros/s/AKfycbxug65Oyjrh-tPJhn_vG8vAvrNcCLSrIZmk5wS7PqCTMGj3qvVPe3CmtzLusCQcJIRk0Q/exec";
+var SUBJECTS = [
   { name: "فارسی", icon: "📖" },
   { name: "علوم", icon: "🔬" },
   { name: "مطالعات", icon: "🌍" },
   { name: "هدیه", icon: "🌙" }
 ];
-const QUESTIONS = [{"subject": "فارسی", "lesson": 5, "q": "متن درس «چنار و کدوبن» از کیست؟", "options": ["سعدی شیرازی", "حافظ شیرازی", "ناصر خسرو", "فردوسی طوسی"], "answer": 2}, {"subject": "فارسی", "lesson": 5, "q": "چنار گفت چند ساله است؟", "options": ["پنجاه سال", "صد سال", "دویست سال", "سیصد سال"], "answer": 2}, {"subject": "فارسی", "lesson": 5, "q": "بوتهٔ کدو در چند روز از چنار برتر و بلندتر شد؟", "options": ["یک سال تمام", "بیست روز", "دوازده روز", "سی روز"], "answer": 1}, {"subject": "فارسی", "lesson": 5, "q": "معنی «کاهلی» چیست؟", "options": ["سستی و تنبلی", "شادی و نشاط", "قدرت و توانایی", "زرنگی و چابکی"], "answer": 0}, {"subject": "فارسی", "lesson": 5, "q": "«باد مهرگان» یعنی چه؟", "options": ["باد بهاری", "باد تابستانی", "باد پاییزی", "باد زمستانی"], "answer": 2}, {"subject": "فارسی", "lesson": 5, "q": "حکایت «زیرکی» از کدام کتاب انتخاب و بازنویسی شده است؟", "options": ["جوامع‌الحکایات", "شاهنامهٔ فردوسی", "کلیله و دمنه", "گلستان سعدی"], "answer": 0}, {"subject": "فارسی", "lesson": 5, "q": "حاکم از همهٔ چه کسانی پرسید؟", "options": ["جارچیان شهر", "سربازان شهر", "طبیبان شهر", "بازرگانان شهر"], "answer": 2}, {"subject": "فارسی", "lesson": 6, "q": "شعر «ای ایران» اثر کیست؟", "options": ["اسدالله شعبانی", "علی‌اکبر دهخدا", "محمد دهریزی", "حسین گل‌گلاب"], "answer": 3}, {"subject": "فارسی", "lesson": 6, "q": "معنی «مهر خاوران» در سرود ملی چیست؟", "options": ["ستارهٔ صبحگاهی", "خورشید مشرق‌زمین", "ماه روشن مشرق‌زمین", "نور ماه در آسمان"], "answer": 1}, {"subject": "فارسی", "lesson": 6, "q": "«پاینده» یعنی چه؟", "options": ["استوار و جاویدان", "دور و دست‌نیافتنی", "گذرا و ناپایدار", "ضعیف و ناتوان"], "answer": 0}, {"subject": "فارسی", "lesson": 6, "q": "خاک ایران از چه چیزی گرامی‌تر است؟", "options": ["از کوه و دشت", "از زر و سیم", "از درخت و گل", "از آب و هوا"], "answer": 1}, {"subject": "فارسی", "lesson": 6, "q": "«عنبر نسیم» یعنی چه؟", "options": ["پر از گل", "باد سرد", "خوش‌بو", "روشن"], "answer": 2}, {"subject": "فارسی", "lesson": 6, "q": "مخالف «خاوران» چیست؟", "options": ["مشرق‌زمین", "جنوب غربی", "شمال شرقی", "باختران"], "answer": 3}, {"subject": "فارسی", "lesson": 6, "q": "«گهر» مخفف چیست؟", "options": ["گوهر", "گل سرخ", "گردن‌بند", "گندم‌زار"], "answer": 0}, {"subject": "فارسی", "lesson": 8, "q": "بیت «چو ایران نباشد، تن من مباد» سرودهٔ کیست؟", "options": ["گل‌گلاب", "فردوسی", "ناصر خسرو", "دهخدا"], "answer": 1}, {"subject": "فارسی", "lesson": 8, "q": "کوروش کدام سلسله را در ایران بنیان نهاد؟", "options": ["صفویان", "قاجاریان", "ساسانیان", "هخامنشی"], "answer": 3}, {"subject": "فارسی", "lesson": 8, "q": "متن درس «آوازی برای وطن» نوشتهٔ کیست؟", "options": ["محمد دهریزی", "احمد بهمنیار", "محمد میرکیانی", "اسدالله شعبانی"], "answer": 0}, {"subject": "فارسی", "lesson": 8, "q": "اسکندر از کدام سمت به ایران حمله کرد؟", "options": ["جنوب شرقی", "شمال غربی", "خاور دور", "باختر"], "answer": 3}, {"subject": "فارسی", "lesson": 8, "q": "معنی «بوم و بر» چیست؟", "options": ["دریای بزرگ", "کوه بلند", "باغ و بوستان", "سرزمین"], "answer": 3}, {"subject": "فارسی", "lesson": 8, "q": "آریوبرزن با شمار اندکی از سپاهیان به چه چیزی یورش برد؟", "options": ["کاخ بزرگ کوروش", "سپاه عظیم دشمن", "شهر مقدونیه", "سپاهیان خودی"], "answer": 1}, {"subject": "علوم", "lesson": 3, "q": "رنگین‌کمان چگونه تشکیل می‌شود؟", "options": ["نور خورشید به ذره‌های آب می‌تابد و به رنگ‌های سازنده‌اش تجزیه می‌شود", "نور ماه در آسمان به ذره‌های آب می‌تابد و به رنگ‌های سازنده‌اش تجزیه می‌شود", "ابرهای آسمان خودشان رنگی می‌شوند و نور را در هوا پخش می‌کنند", "باد رنگ‌های نور خورشید را در آسمان از هم جدا و پخش می‌کند"], "answer": 0}, {"subject": "علوم", "lesson": 3, "q": "چرا همیشه رنگین‌کمان در آسمان نیست؟", "options": ["چون رنگین‌کمان فقط در شب و هنگام تابش ماه دیده می‌شود", "چون ابرها همیشه جلوی نور خورشید و ذره‌های آب را می‌گیرند", "چون باد ذره‌های آب و رنگ‌های نور را از آسمان می‌برد", "چون همیشه رطوبت کافی و ذره‌های آب در هوا وجود ندارد"], "answer": 3}, {"subject": "علوم", "lesson": 3, "q": "برای درست کردن رنگین‌کمان باید کجا بایستیم؟", "options": ["رو به خورشید", "داخل خانه", "زیر سایهٔ درخت", "پشت به خورشید"], "answer": 3}, {"subject": "علوم", "lesson": 3, "q": "نوری که از خورشید به زمین می‌رسد از چه رنگ‌هایی تشکیل شده است؟", "options": ["فقط قرمز، آبی، زرد، سبز و بنفش", "سفید، سیاه، خاکستری، قهوه‌ای و صورتی", "قرمز، نارنجی، زرد، سبز، آبی، نیلی، بنفش", "قرمز، نارنجی، زرد، سبز، آبی، خاکستری، سیاه"], "answer": 2}, {"subject": "علوم", "lesson": 3, "q": "در آزمایشگاه نور را به وسیلهٔ چه چیزی می‌توان تجزیه کرد؟", "options": ["شیشهٔ رنگی", "منشور", "ذره‌بین", "آینه"], "answer": 1}, {"subject": "علوم", "lesson": 3, "q": "کانون عدسی چیست؟", "options": ["نقطه‌ای که نور خورشید در آن جمع می‌شود", "سایه‌ای که عدسی روی کاغذ می‌اندازد", "لبهٔ بیرونی عدسی و قاب آن", "نقطه‌ای که نور خورشید از عدسی دور می‌شود"], "answer": 0}, {"subject": "علوم", "lesson": 3, "q": "اگر نقطهٔ نورانی تشکیل‌شده توسط عدسی را مدت طولانی روی کاغذ ثابت نگه داریم چه می‌شود؟", "options": ["کاغذ رنگی می‌شود", "هیچ اتفاقی نمی‌افتد", "کاغذ می‌سوزد", "کاغذ خیس می‌شود"], "answer": 2}, {"subject": "علوم", "lesson": 4, "q": "فسیل‌ها در بین چه سنگ‌هایی محفوظ می‌مانند؟", "options": ["سنگ‌های رسوبی", "سنگ‌های آتشفشانی", "سنگ‌های دگرگونی", "سنگ‌های آذرین"], "answer": 0}, {"subject": "علوم", "lesson": 4, "q": "فسیل چیست؟", "options": ["آثار و بقایای به‌جا مانده از گیاهان و جانوران پس از گذشت سال‌ها", "آثار و بقایای گیاهان و جانوران امروزی که روی زمین مانده‌اند", "رد پای انسان‌های امروزی روی گل و خاک نرم", "سنگ‌های قدیمی کوه‌ها که از رسوب‌ها ساخته شده‌اند"], "answer": 0}, {"subject": "علوم", "lesson": 4, "q": "چرا از قسمت‌های نرم بدن جانداران فسیل تشکیل نمی‌شود؟", "options": ["چون قسمت‌های نرم بدن در آب حل می‌شوند و به سنگ تبدیل می‌شوند", "چون قسمت‌های نرم بدن سنگین‌اند و زیر رسوب‌ها فرو می‌روند", "چون قسمت‌های نرم بدن بسیار کوچک‌اند و در رسوب جا نمی‌شوند", "چون قسمت‌های نرم بدن با گذشت زمان از بین می‌رود و تجزیه می‌شود"], "answer": 3}, {"subject": "علوم", "lesson": 4, "q": "کدام قسمت‌های بدن جاندار در فسیل باقی می‌ماند؟", "options": ["چشم، گوش و دیگر قسمت‌های نرم", "قسمت‌های سخت مانند استخوان، دندان و صدف", "قسمت‌های نرم مانند پوست، گوشت و چشم", "پوست، مو و قسمت‌های نرم بدن"], "answer": 1}, {"subject": "علوم", "lesson": 4, "q": "خزندگان بزرگی مانند دایناسورها حدود چند میلیون سال پیش از بین رفتند؟", "options": ["۱۰۰ میلیون سال", "۱۰ میلیون سال", "۶۵ میلیون سال", "۵ میلیون سال"], "answer": 2}, {"subject": "علوم", "lesson": 4, "q": "چرا از جانداران خشکی فسیل کمتری تشکیل می‌شود؟", "options": ["چون خشکی همیشه سرد است و بدن جان‌داران مرده خیلی زود یخ می‌زند", "چون در خشکی رسوب‌گذاری بسیار زیاد است و بدن جان‌دار مرده در مدت کوتاهی زیر خاک پنهان می‌شود", "چون در خشکی شرایط رسوب‌گذاری کمتر است و بدن جان‌دار مرده توسط جانداران دیگر خورده یا تجزیه می‌شود", "چون در خشکی سنگ رسوبی فراوان است و بدن جان‌دار مرده سالم می‌ماند"], "answer": 2}, {"subject": "علوم", "lesson": 4, "q": "در بین موجودات زنده تعداد کدام بیشتر از سایر جانداران است؟", "options": ["پرندگان", "ماهی‌ها", "پستانداران", "حشرات"], "answer": 3}, {"subject": "علوم", "lesson": 5, "q": "ماهیچه چگونه باعث حرکت استخوان می‌شود؟", "options": ["ماهیچه خون را به استخوان می‌رساند و آن را حرکت می‌دهد", "وقتی ماهیچه کوتاه می‌شود، استخوانی را که به آن وصل است می‌کشد", "ماهیچه با بلند شدن، استخوانی را که به آن وصل است هل می‌دهد", "ماهیچه استخوان را می‌چرخاند و آن را از مفصل جدا می‌کند"], "answer": 1}, {"subject": "علوم", "lesson": 5, "q": "ماهیچهٔ قلب چه کاری انجام می‌دهد؟", "options": ["استخوان‌های بدن را حرکت می‌دهد", "خون را در رگ‌ها به جریان درمی‌آورد", "غذا را در معده گوارش می‌دهد", "هوا را وارد شش‌ها می‌کند"], "answer": 1}, {"subject": "علوم", "lesson": 5, "q": "اسکلت از چه چیزی تشکیل شده است؟", "options": ["مجموع ماهیچه‌های بدن", "مجموع رگ‌های بدن", "مجموع مفصل‌های بدن", "مجموع استخوان‌ها"], "answer": 3}, {"subject": "علوم", "lesson": 5, "q": "تعداد استخوان‌های بدن ما چقدر است؟", "options": ["بیش از ۲۰۰ عدد", "دقیقاً ۵۰ عدد", "کمتر از ۱۰۰ عدد", "بیش از ۵۰۰ عدد"], "answer": 0}, {"subject": "علوم", "lesson": 5, "q": "مفصل چیست؟", "options": ["قسمت نرم بدن که استخوان‌ها را می‌پوشاند", "داخل استخوان که مغز آن قرار دارد", "جایی که دو استخوان به هم وصل شده‌اند", "پوشش روی ماهیچه‌های بدن"], "answer": 2}, {"subject": "علوم", "lesson": 5, "q": "پزشکان سفارش می‌کنند هر فرد روزانه چند لیوان شیر بنوشد؟", "options": ["سه لیوان", "یک لیوان", "نیم لیوان", "دو لیوان"], "answer": 1}, {"subject": "مطالعات", "lesson": 6, "q": "سرچشمهٔ اصلی آب شیرین مورد نیاز انسان چیست؟", "options": ["برف و باران", "باد و طوفان", "دریا و اقیانوس", "خاک و سنگ"], "answer": 0}, {"subject": "مطالعات", "lesson": 6, "q": "قنات چیست؟", "options": ["رودخانهٔ زیرزمینی که آب آن از دریا به خشکی و شهرها جاری می‌شود", "تونل زیرزمینی که آب در آن خودبه‌خود از مناطق پرآب به نواحی کم‌آب جاری می‌شود", "چاه عمیقی که آب آن با دلو از زیر زمین بالا کشیده می‌شود", "چشمهٔ بزرگی که آب آن از کوه به دشت سرازیر می‌شود"], "answer": 1}, {"subject": "مطالعات", "lesson": 6, "q": "اولین کسانی که با کندن قنات از آب‌های زیرزمینی استفاده کردند چه کسانی بودند؟", "options": ["چینی‌های باستان", "رومیان باستان", "مصریان باستان", "ایرانیان"], "answer": 3}, {"subject": "مطالعات", "lesson": 6, "q": "کدام رود ایران به خلیج فارس می‌ریزد؟", "options": ["اروندرود", "زاینده‌رود", "سفیدرود", "اترک"], "answer": 0}, {"subject": "مطالعات", "lesson": 6, "q": "رود کارون از کدام شهر عبور می‌کند؟", "options": ["اصفهان", "مشهد", "اهواز", "تهران"], "answer": 2}, {"subject": "مطالعات", "lesson": 6, "q": "میزان متوسط بارندگی سالانه در ایران چقدر است؟", "options": ["دقیقاً ۱۰۰۰ میلی‌متر", "کمتر از ۵۰ میلی‌متر", "کمتر از ۲۵۰ میلی‌متر", "بیشتر از ۵۰۰ میلی‌متر"], "answer": 2}, {"subject": "مطالعات", "lesson": 6, "q": "مهم‌ترین منبع آب شیرین چیست؟", "options": ["رودها", "قنات‌ها", "دریاها", "چاه‌ها"], "answer": 0}, {"subject": "مطالعات", "lesson": 7, "q": "همهٔ کالاهایی که استفاده می‌کنیم از چه چیزی به دست می‌آیند؟", "options": ["کارخانه‌های بزرگ", "منابع طبیعی", "بازارهای شهر", "معدن‌های زیرزمینی"], "answer": 1}, {"subject": "مطالعات", "lesson": 7, "q": "صنایع کارخانه‌ای به چه دسته‌هایی تقسیم می‌شوند؟", "options": ["صنایع شهری و صنایع روستایی", "صنایع بزرگ و صنایع کوچک", "صنایع مادر و صنایع مصرفی", "صنایع قدیمی و صنایع جدید"], "answer": 2}, {"subject": "مطالعات", "lesson": 7, "q": "مهم‌ترین استان صنعتی ایران که بیشترین صنایع مصرفی را دارد کدام است؟", "options": ["خراسان", "اصفهان", "تهران", "خوزستان"], "answer": 2}, {"subject": "مطالعات", "lesson": 7, "q": "اولین کارخانهٔ ذوب‌آهن ایران در نزدیکی کدام شهر ساخته شده است؟", "options": ["اصفهان", "شهر تهران", "شهر تبریز", "شهر اهواز"], "answer": 0}, {"subject": "مطالعات", "lesson": 7, "q": "سنگ‌آهن مورد نیاز کارخانهٔ ذوب‌آهن اصفهان از معادن کدام استان تأمین می‌شود؟", "options": ["اصفهان", "سمنان", "تهران", "یزد"], "answer": 3}, {"subject": "مطالعات", "lesson": 7, "q": "مواد اولیهٔ صنایع مادر از کجا تأمین می‌شود؟", "options": ["از بازار", "از معدن‌ها", "از خارج کشور", "از کارخانه‌های مصرفی"], "answer": 1}, {"subject": "مطالعات", "lesson": 7, "q": "در کارخانه‌های پتروشیمی چه کاری انجام می‌شود؟", "options": ["ماشین و قطعات آن ساخته و آماده می‌شود", "پارچه و لباس‌های گوناگون بافته می‌شود", "آهن و فولاد در کوره‌های بزرگ ذوب می‌شود", "نفت و گاز به مواد شیمیایی مختلف تبدیل می‌شود"], "answer": 3}, {"subject": "مطالعات", "lesson": 8, "q": "راه‌های حمل‌ونقل به طور کلی به چه دسته‌هایی تقسیم می‌شوند؟", "options": ["شهری، روستایی و بین‌شهری", "ریلی، جاده‌ای و هوایی", "زمینی، هوایی، آبی", "داخلی، خارجی و بین‌المللی"], "answer": 2}, {"subject": "مطالعات", "lesson": 8, "q": "به کسی که قطار را هدایت می‌کند چه می‌گویند؟", "options": ["خلبان هواپیما در آسمان", "راهبر قطار یا لوکوموتیوران", "رانندهٔ قطار باری", "ناخدای کشتی در دریا"], "answer": 1}, {"subject": "مطالعات", "lesson": 8, "q": "راه‌آهن سراسری ایران در کنار دریای خزر به کدام بندر مربوط می‌شود؟", "options": ["بندر امام خمینی", "بندر خرمشهر", "بندرعباس", "بندر ترکمن"], "answer": 3}, {"subject": "مطالعات", "lesson": 8, "q": "به کسی که کشتی را هدایت می‌کند چه می‌گویند؟", "options": ["راهبر قطار در راه‌آهن", "لوکوموتیوران قطار", "خلبان هواپیما", "ناخدا یا کاپیتان"], "answer": 3}, {"subject": "مطالعات", "lesson": 8, "q": "کالاها و خدماتی که از یک کشور به کشورهای دیگر فرستاده می‌شوند چه نام دارند؟", "options": ["صادرات", "بازرگانی", "ترانزیت", "واردات"], "answer": 0}, {"subject": "مطالعات", "lesson": 8, "q": "بخش عمدهٔ صادرات و واردات کشور ایران از طریق کجا صورت می‌گیرد؟", "options": ["جاده‌های اصلی کشور", "بندرها و به وسیلهٔ کشتی‌ها", "راه‌آهن سراسری کشور", "فرودگاه‌های بزرگ کشور"], "answer": 1}, {"subject": "هدیه", "lesson": 5, "q": "چه کسانی بر پیامبر درود و سلام می‌فرستند؟", "options": ["فقط مسلمانان شهر مدینه و مکه", "خدای مهربان، فرشتگان و همهٔ مسلمانان در سراسر زمین", "فقط پیامبران و فرشتگان مقرب خدا", "فقط فرشتگان آسمان و پیامبران گذشته و آینده"], "answer": 1}, {"subject": "هدیه", "lesson": 5, "q": "نام چه کسی را در تمام نمازهایمان می‌بریم؟", "options": ["حضرت موسی", "حضرت علی", "حضرت ابراهیم", "حضرت محمد"], "answer": 3}, {"subject": "هدیه", "lesson": 5, "q": "پیامبر فرمود نماز چه چیزی است؟", "options": ["بهترین کار", "نور چشم من", "خواب و استراحت من", "خوراک روزانهٔ من"], "answer": 1}, {"subject": "هدیه", "lesson": 5, "q": "به فرمودهٔ پیامبر انجام چه کاری ثواب نماز را هفتاد برابر می‌کند؟", "options": ["مسواک زدن قبل از نماز", "دعا کردن پس از نماز", "وضو گرفتن پیش از نماز", "صدقه دادن به نیازمندان"], "answer": 0}, {"subject": "هدیه", "lesson": 5, "q": "پیامبر فرمود دانش مانند چیست و کلید آن چیست؟", "options": ["دانش مانند نور است و کلید آن خواندن است", "دانش مانند آب است و کلید آن تشنگی است", "دانش مانند گنج است و کلید آن پرسش است", "دانش مانند درخت است و کلید آن تلاش است"], "answer": 2}, {"subject": "هدیه", "lesson": 5, "q": "چه رفتاری کینه را از بین می‌برد؟", "options": ["سکوت کردن", "دعا کردن", "قهر کردن", "خوش‌رویی"], "answer": 3}, {"subject": "هدیه", "lesson": 5, "q": "دو مسلمان نباید بیشتر از چند روز با هم قهر باشند؟", "options": ["هفت روز", "ده روز", "سه روز", "یک روز"], "answer": 2}, {"subject": "هدیه", "lesson": 6, "q": "اموال و وسایلی که مربوط به شخص خاصی است چه نام دارد؟", "options": ["اموال شخصی", "اموال مشترک", "اموال عمومی", "اموال دولتی"], "answer": 0}, {"subject": "هدیه", "lesson": 6, "q": "استفاده از اموال شخصی دیگران بدون اجازه چه حکمی دارد؟", "options": ["اشکالی ندارد", "مستحب است", "حرام است", "مکروه است"], "answer": 2}, {"subject": "هدیه", "lesson": 6, "q": "اموال عمومی چیست؟", "options": ["اموالی که فقط متعلق به یک خانواده و بستگان اوست", "اموال ثروتمندان و صاحبان کارخانه‌ها", "اموالی که متعلق به شخص خاصی نیست و متعلق به همه است", "اموالی که فقط متعلق به یک نفر و خانوادهٔ اوست"], "answer": 2}, {"subject": "هدیه", "lesson": 6, "q": "کم‌فروشی به چه معناست؟", "options": ["گران فروختن جنس به مشتری", "فروشنده جنس کمتر تحویل دهد", "دیر تحویل دادن جنس به مشتری", "جنس خراب و کهنه فروختن"], "answer": 1}, {"subject": "هدیه", "lesson": 6, "q": "کدام‌یک نمونهٔ وسایل عمومی است؟", "options": ["دوچرخهٔ شخصی", "کیف مدرسه", "نیمکت پارک", "کتاب خودمان"], "answer": 2}, {"subject": "هدیه", "lesson": 6, "q": "در اسلام برداشتن مال دیگران بدون اجازه چه حکمی دارد؟", "options": ["حرام است", "اشکالی ندارد", "حلال است", "مکروه است"], "answer": 0}, {"subject": "هدیه", "lesson": 6, "q": "نیمکت‌های داخل پارک جزء چه اموالی هستند؟", "options": ["اموال هیچ‌کس", "اموال شخصی", "اموال یک خانواده", "اموال عمومی"], "answer": 3}, {"subject": "هدیه", "lesson": 7, "q": "به فرمودهٔ امام علی (ع) بهترین ماه سال و بهترین شب سال و بهترین روز هفته کدام‌اند؟", "options": ["شعبان، شب نیمهٔ شعبان، دوشنبه", "محرم، شب عاشورا، پنجشنبه", "ذی‌الحجه، شب عرفه، شنبه", "رمضان، شب قدر، جمعه"], "answer": 3}, {"subject": "هدیه", "lesson": 7, "q": "پیامبر خدا سفارش کرده است که خانواده روز جمعه چه کنند؟", "options": ["خانوادهٔ خود را شادمان کنند", "به مسافرت دور بروند", "روزه بگیرند", "در خانه استراحت کنند"], "answer": 0}, {"subject": "هدیه", "lesson": 7, "q": "خداوند در روز جمعه مؤمنان را به چه چیزی دعوت می‌کند؟", "options": ["نماز جمعه", "صدقه دادن", "دعای کمیل", "زیارت عاشورا"], "answer": 0}, {"subject": "هدیه", "lesson": 7, "q": "نماز جمعه چند رکعت دارد؟", "options": ["یک رکعت", "دو رکعت", "سه رکعت", "چهار رکعت"], "answer": 1}, {"subject": "هدیه", "lesson": 7, "q": "در دو خطبهٔ نماز جمعه دربارهٔ چه مسائلی صحبت می‌شود؟", "options": ["فقط دربارهٔ خرید و فروش و بازار شهر", "فقط دربارهٔ نماز و روزه و احکام آن‌ها", "فقط دربارهٔ تاریخ گذشته و زندگی مردم", "دربارهٔ دین و اخلاق و اوضاع کشور و جهان اسلام"], "answer": 3}, {"subject": "هدیه", "lesson": 7, "q": "غسل جمعه چگونه است؟", "options": ["بدون ترتیب، هر قسمت بدن را که خواستیم می‌شوییم", "اول سر و گردن را می‌شوییم، بعد سمت راست و بعد سمت چپ بدن را", "فقط دست و صورت و پاها را می‌شوییم", "اول پاها، بعد سمت چپ و بعد سمت راست بدن را می‌شوییم"], "answer": 1}];
-let teacherKey = "", config = {}, lastStudents = [];
+var QUESTIONS = [{"subject": "فارسی", "lesson": 5, "q": "متن درس «چنار و کدوبن» از کیست؟", "options": ["سعدی شیرازی", "حافظ شیرازی", "ناصر خسرو", "فردوسی طوسی"], "answer": 2}, {"subject": "فارسی", "lesson": 5, "q": "چنار گفت چند ساله است؟", "options": ["پنجاه سال", "صد سال", "دویست سال", "سیصد سال"], "answer": 2}, {"subject": "فارسی", "lesson": 5, "q": "بوتهٔ کدو در چند روز از چنار برتر و بلندتر شد؟", "options": ["یک سال تمام", "بیست روز", "دوازده روز", "سی روز"], "answer": 1}, {"subject": "فارسی", "lesson": 5, "q": "معنی «کاهلی» چیست؟", "options": ["سستی و تنبلی", "شادی و نشاط", "قدرت و توانایی", "زرنگی و چابکی"], "answer": 0}, {"subject": "فارسی", "lesson": 5, "q": "«باد مهرگان» یعنی چه؟", "options": ["باد بهاری", "باد تابستانی", "باد پاییزی", "باد زمستانی"], "answer": 2}, {"subject": "فارسی", "lesson": 5, "q": "حکایت «زیرکی» از کدام کتاب انتخاب و بازنویسی شده است؟", "options": ["جوامع‌الحکایات", "شاهنامهٔ فردوسی", "کلیله و دمنه", "گلستان سعدی"], "answer": 0}, {"subject": "فارسی", "lesson": 5, "q": "حاکم از همهٔ چه کسانی پرسید؟", "options": ["جارچیان شهر", "سربازان شهر", "طبیبان شهر", "بازرگانان شهر"], "answer": 2}, {"subject": "فارسی", "lesson": 6, "q": "شعر «ای ایران» اثر کیست؟", "options": ["اسدالله شعبانی", "علی‌اکبر دهخدا", "محمد دهریزی", "حسین گل‌گلاب"], "answer": 3}, {"subject": "فارسی", "lesson": 6, "q": "معنی «مهر خاوران» در سرود ملی چیست؟", "options": ["ستارهٔ صبحگاهی", "خورشید مشرق‌زمین", "ماه روشن مشرق‌زمین", "نور ماه در آسمان"], "answer": 1}, {"subject": "فارسی", "lesson": 6, "q": "«پاینده» یعنی چه؟", "options": ["استوار و جاویدان", "دور و دست‌نیافتنی", "گذرا و ناپایدار", "ضعیف و ناتوان"], "answer": 0}, {"subject": "فارسی", "lesson": 6, "q": "خاک ایران از چه چیزی گرامی‌تر است؟", "options": ["از کوه و دشت", "از زر و سیم", "از درخت و گل", "از آب و هوا"], "answer": 1}, {"subject": "فارسی", "lesson": 6, "q": "«عنبر نسیم» یعنی چه؟", "options": ["پر از گل", "باد سرد", "خوش‌بو", "روشن"], "answer": 2}, {"subject": "فارسی", "lesson": 6, "q": "مخالف «خاوران» چیست؟", "options": ["مشرق‌زمین", "جنوب غربی", "شمال شرقی", "باختران"], "answer": 3}, {"subject": "فارسی", "lesson": 6, "q": "«گهر» مخفف چیست؟", "options": ["گوهر", "گل سرخ", "گردن‌بند", "گندم‌زار"], "answer": 0}, {"subject": "فارسی", "lesson": 8, "q": "بیت «چو ایران نباشد، تن من مباد» سرودهٔ کیست؟", "options": ["گل‌گلاب", "فردوسی", "ناصر خسرو", "دهخدا"], "answer": 1}, {"subject": "فارسی", "lesson": 8, "q": "کوروش کدام سلسله را در ایران بنیان نهاد؟", "options": ["صفویان", "قاجاریان", "ساسانیان", "هخامنشی"], "answer": 3}, {"subject": "فارسی", "lesson": 8, "q": "متن درس «آوازی برای وطن» نوشتهٔ کیست؟", "options": ["محمد دهریزی", "احمد بهمنیار", "محمد میرکیانی", "اسدالله شعبانی"], "answer": 0}, {"subject": "فارسی", "lesson": 8, "q": "اسکندر از کدام سمت به ایران حمله کرد؟", "options": ["جنوب شرقی", "شمال غربی", "خاور دور", "باختر"], "answer": 3}, {"subject": "فارسی", "lesson": 8, "q": "معنی «بوم و بر» چیست؟", "options": ["دریای بزرگ", "کوه بلند", "باغ و بوستان", "سرزمین"], "answer": 3}, {"subject": "فارسی", "lesson": 8, "q": "آریوبرزن با شمار اندکی از سپاهیان به چه چیزی یورش برد؟", "options": ["کاخ بزرگ کوروش", "سپاه عظیم دشمن", "شهر مقدونیه", "سپاهیان خودی"], "answer": 1}, {"subject": "علوم", "lesson": 3, "q": "رنگین‌کمان چگونه تشکیل می‌شود؟", "options": ["نور خورشید به ذره‌های آب می‌تابد و به رنگ‌های سازنده‌اش تجزیه می‌شود", "نور ماه در آسمان به ذره‌های آب می‌تابد و به رنگ‌های سازنده‌اش تجزیه می‌شود", "ابرهای آسمان خودشان رنگی می‌شوند و نور را در هوا پخش می‌کنند", "باد رنگ‌های نور خورشید را در آسمان از هم جدا و پخش می‌کند"], "answer": 0}, {"subject": "علوم", "lesson": 3, "q": "چرا همیشه رنگین‌کمان در آسمان نیست؟", "options": ["چون رنگین‌کمان فقط در شب و هنگام تابش ماه دیده می‌شود", "چون ابرها همیشه جلوی نور خورشید و ذره‌های آب را می‌گیرند", "چون باد ذره‌های آب و رنگ‌های نور را از آسمان می‌برد", "چون همیشه رطوبت کافی و ذره‌های آب در هوا وجود ندارد"], "answer": 3}, {"subject": "علوم", "lesson": 3, "q": "برای درست کردن رنگین‌کمان باید کجا بایستیم؟", "options": ["رو به خورشید", "داخل خانه", "زیر سایهٔ درخت", "پشت به خورشید"], "answer": 3}, {"subject": "علوم", "lesson": 3, "q": "نوری که از خورشید به زمین می‌رسد از چه رنگ‌هایی تشکیل شده است؟", "options": ["فقط قرمز، آبی، زرد، سبز و بنفش", "سفید، سیاه، خاکستری، قهوه‌ای و صورتی", "قرمز، نارنجی، زرد، سبز، آبی، نیلی، بنفش", "قرمز، نارنجی، زرد، سبز، آبی، خاکستری، سیاه"], "answer": 2}, {"subject": "علوم", "lesson": 3, "q": "در آزمایشگاه نور را به وسیلهٔ چه چیزی می‌توان تجزیه کرد؟", "options": ["شیشهٔ رنگی", "منشور", "ذره‌بین", "آینه"], "answer": 1}, {"subject": "علوم", "lesson": 3, "q": "کانون عدسی چیست؟", "options": ["نقطه‌ای که نور خورشید در آن جمع می‌شود", "سایه‌ای که عدسی روی کاغذ می‌اندازد", "لبهٔ بیرونی عدسی و قاب آن", "نقطه‌ای که نور خورشید از عدسی دور می‌شود"], "answer": 0}, {"subject": "علوم", "lesson": 3, "q": "اگر نقطهٔ نورانی تشکیل‌شده توسط عدسی را مدت طولانی روی کاغذ ثابت نگه داریم چه می‌شود؟", "options": ["کاغذ رنگی می‌شود", "هیچ اتفاقی نمی‌افتد", "کاغذ می‌سوزد", "کاغذ خیس می‌شود"], "answer": 2}, {"subject": "علوم", "lesson": 4, "q": "فسیل‌ها در بین چه سنگ‌هایی محفوظ می‌مانند؟", "options": ["سنگ‌های رسوبی", "سنگ‌های آتشفشانی", "سنگ‌های دگرگونی", "سنگ‌های آذرین"], "answer": 0}, {"subject": "علوم", "lesson": 4, "q": "فسیل چیست؟", "options": ["آثار و بقایای به‌جا مانده از گیاهان و جانوران پس از گذشت سال‌ها", "آثار و بقایای گیاهان و جانوران امروزی که روی زمین مانده‌اند", "رد پای انسان‌های امروزی روی گل و خاک نرم", "سنگ‌های قدیمی کوه‌ها که از رسوب‌ها ساخته شده‌اند"], "answer": 0}, {"subject": "علوم", "lesson": 4, "q": "چرا از قسمت‌های نرم بدن جانداران فسیل تشکیل نمی‌شود؟", "options": ["چون قسمت‌های نرم بدن در آب حل می‌شوند و به سنگ تبدیل می‌شوند", "چون قسمت‌های نرم بدن سنگین‌اند و زیر رسوب‌ها فرو می‌روند", "چون قسمت‌های نرم بدن بسیار کوچک‌اند و در رسوب جا نمی‌شوند", "چون قسمت‌های نرم بدن با گذشت زمان از بین می‌رود و تجزیه می‌شود"], "answer": 3}, {"subject": "علوم", "lesson": 4, "q": "کدام قسمت‌های بدن جاندار در فسیل باقی می‌ماند؟", "options": ["چشم، گوش و دیگر قسمت‌های نرم", "قسمت‌های سخت مانند استخوان، دندان و صدف", "قسمت‌های نرم مانند پوست، گوشت و چشم", "پوست، مو و قسمت‌های نرم بدن"], "answer": 1}, {"subject": "علوم", "lesson": 4, "q": "خزندگان بزرگی مانند دایناسورها حدود چند میلیون سال پیش از بین رفتند؟", "options": ["۱۰۰ میلیون سال", "۱۰ میلیون سال", "۶۵ میلیون سال", "۵ میلیون سال"], "answer": 2}, {"subject": "علوم", "lesson": 4, "q": "چرا از جانداران خشکی فسیل کمتری تشکیل می‌شود؟", "options": ["چون خشکی همیشه سرد است و بدن جان‌داران مرده خیلی زود یخ می‌زند", "چون در خشکی رسوب‌گذاری بسیار زیاد است و بدن جان‌دار مرده در مدت کوتاهی زیر خاک پنهان می‌شود", "چون در خشکی شرایط رسوب‌گذاری کمتر است و بدن جان‌دار مرده توسط جانداران دیگر خورده یا تجزیه می‌شود", "چون در خشکی سنگ رسوبی فراوان است و بدن جان‌دار مرده سالم می‌ماند"], "answer": 2}, {"subject": "علوم", "lesson": 4, "q": "در بین موجودات زنده تعداد کدام بیشتر از سایر جانداران است؟", "options": ["پرندگان", "ماهی‌ها", "پستانداران", "حشرات"], "answer": 3}, {"subject": "علوم", "lesson": 5, "q": "ماهیچه چگونه باعث حرکت استخوان می‌شود؟", "options": ["ماهیچه خون را به استخوان می‌رساند و آن را حرکت می‌دهد", "وقتی ماهیچه کوتاه می‌شود، استخوانی را که به آن وصل است می‌کشد", "ماهیچه با بلند شدن، استخوانی را که به آن وصل است هل می‌دهد", "ماهیچه استخوان را می‌چرخاند و آن را از مفصل جدا می‌کند"], "answer": 1}, {"subject": "علوم", "lesson": 5, "q": "ماهیچهٔ قلب چه کاری انجام می‌دهد؟", "options": ["استخوان‌های بدن را حرکت می‌دهد", "خون را در رگ‌ها به جریان درمی‌آورد", "غذا را در معده گوارش می‌دهد", "هوا را وارد شش‌ها می‌کند"], "answer": 1}, {"subject": "علوم", "lesson": 5, "q": "اسکلت از چه چیزی تشکیل شده است؟", "options": ["مجموع ماهیچه‌های بدن", "مجموع رگ‌های بدن", "مجموع مفصل‌های بدن", "مجموع استخوان‌ها"], "answer": 3}, {"subject": "علوم", "lesson": 5, "q": "تعداد استخوان‌های بدن ما چقدر است؟", "options": ["بیش از ۲۰۰ عدد", "دقیقاً ۵۰ عدد", "کمتر از ۱۰۰ عدد", "بیش از ۵۰۰ عدد"], "answer": 0}, {"subject": "علوم", "lesson": 5, "q": "مفصل چیست؟", "options": ["قسمت نرم بدن که استخوان‌ها را می‌پوشاند", "داخل استخوان که مغز آن قرار دارد", "جایی که دو استخوان به هم وصل شده‌اند", "پوشش روی ماهیچه‌های بدن"], "answer": 2}, {"subject": "علوم", "lesson": 5, "q": "پزشکان سفارش می‌کنند هر فرد روزانه چند لیوان شیر بنوشد؟", "options": ["سه لیوان", "یک لیوان", "نیم لیوان", "دو لیوان"], "answer": 1}, {"subject": "مطالعات", "lesson": 6, "q": "سرچشمهٔ اصلی آب شیرین مورد نیاز انسان چیست؟", "options": ["برف و باران", "باد و طوفان", "دریا و اقیانوس", "خاک و سنگ"], "answer": 0}, {"subject": "مطالعات", "lesson": 6, "q": "قنات چیست؟", "options": ["رودخانهٔ زیرزمینی که آب آن از دریا به خشکی و شهرها جاری می‌شود", "تونل زیرزمینی که آب در آن خودبه‌خود از مناطق پرآب به نواحی کم‌آب جاری می‌شود", "چاه عمیقی که آب آن با دلو از زیر زمین بالا کشیده می‌شود", "چشمهٔ بزرگی که آب آن از کوه به دشت سرازیر می‌شود"], "answer": 1}, {"subject": "مطالعات", "lesson": 6, "q": "اولین کسانی که با کندن قنات از آب‌های زیرزمینی استفاده کردند چه کسانی بودند؟", "options": ["چینی‌های باستان", "رومیان باستان", "مصریان باستان", "ایرانیان"], "answer": 3}, {"subject": "مطالعات", "lesson": 6, "q": "کدام رود ایران به خلیج فارس می‌ریزد؟", "options": ["اروندرود", "زاینده‌رود", "سفیدرود", "اترک"], "answer": 0}, {"subject": "مطالعات", "lesson": 6, "q": "رود کارون از کدام شهر عبور می‌کند؟", "options": ["اصفهان", "مشهد", "اهواز", "تهران"], "answer": 2}, {"subject": "مطالعات", "lesson": 6, "q": "میزان متوسط بارندگی سالانه در ایران چقدر است؟", "options": ["دقیقاً ۱۰۰۰ میلی‌متر", "کمتر از ۵۰ میلی‌متر", "کمتر از ۲۵۰ میلی‌متر", "بیشتر از ۵۰۰ میلی‌متر"], "answer": 2}, {"subject": "مطالعات", "lesson": 6, "q": "مهم‌ترین منبع آب شیرین چیست؟", "options": ["رودها", "قنات‌ها", "دریاها", "چاه‌ها"], "answer": 0}, {"subject": "مطالعات", "lesson": 7, "q": "همهٔ کالاهایی که استفاده می‌کنیم از چه چیزی به دست می‌آیند؟", "options": ["کارخانه‌های بزرگ", "منابع طبیعی", "بازارهای شهر", "معدن‌های زیرزمینی"], "answer": 1}, {"subject": "مطالعات", "lesson": 7, "q": "صنایع کارخانه‌ای به چه دسته‌هایی تقسیم می‌شوند؟", "options": ["صنایع شهری و صنایع روستایی", "صنایع بزرگ و صنایع کوچک", "صنایع مادر و صنایع مصرفی", "صنایع قدیمی و صنایع جدید"], "answer": 2}, {"subject": "مطالعات", "lesson": 7, "q": "مهم‌ترین استان صنعتی ایران که بیشترین صنایع مصرفی را دارد کدام است؟", "options": ["خراسان", "اصفهان", "تهران", "خوزستان"], "answer": 2}, {"subject": "مطالعات", "lesson": 7, "q": "اولین کارخانهٔ ذوب‌آهن ایران در نزدیکی کدام شهر ساخته شده است؟", "options": ["اصفهان", "شهر تهران", "شهر تبریز", "شهر اهواز"], "answer": 0}, {"subject": "مطالعات", "lesson": 7, "q": "سنگ‌آهن مورد نیاز کارخانهٔ ذوب‌آهن اصفهان از معادن کدام استان تأمین می‌شود؟", "options": ["اصفهان", "سمنان", "تهران", "یزد"], "answer": 3}, {"subject": "مطالعات", "lesson": 7, "q": "مواد اولیهٔ صنایع مادر از کجا تأمین می‌شود؟", "options": ["از بازار", "از معدن‌ها", "از خارج کشور", "از کارخانه‌های مصرفی"], "answer": 1}, {"subject": "مطالعات", "lesson": 7, "q": "در کارخانه‌های پتروشیمی چه کاری انجام می‌شود؟", "options": ["ماشین و قطعات آن ساخته و آماده می‌شود", "پارچه و لباس‌های گوناگون بافته می‌شود", "آهن و فولاد در کوره‌های بزرگ ذوب می‌شود", "نفت و گاز به مواد شیمیایی مختلف تبدیل می‌شود"], "answer": 3}, {"subject": "مطالعات", "lesson": 8, "q": "راه‌های حمل‌ونقل به طور کلی به چه دسته‌هایی تقسیم می‌شوند؟", "options": ["شهری، روستایی و بین‌شهری", "ریلی، جاده‌ای و هوایی", "زمینی، هوایی، آبی", "داخلی، خارجی و بین‌المللی"], "answer": 2}, {"subject": "مطالعات", "lesson": 8, "q": "به کسی که قطار را هدایت می‌کند چه می‌گویند؟", "options": ["خلبان هواپیما در آسمان", "راهبر قطار یا لوکوموتیوران", "رانندهٔ قطار باری", "ناخدای کشتی در دریا"], "answer": 1}, {"subject": "مطالعات", "lesson": 8, "q": "راه‌آهن سراسری ایران در کنار دریای خزر به کدام بندر مربوط می‌شود؟", "options": ["بندر امام خمینی", "بندر خرمشهر", "بندرعباس", "بندر ترکمن"], "answer": 3}, {"subject": "مطالعات", "lesson": 8, "q": "به کسی که کشتی را هدایت می‌کند چه می‌گویند؟", "options": ["راهبر قطار در راه‌آهن", "لوکوموتیوران قطار", "خلبان هواپیما", "ناخدا یا کاپیتان"], "answer": 3}, {"subject": "مطالعات", "lesson": 8, "q": "کالاها و خدماتی که از یک کشور به کشورهای دیگر فرستاده می‌شوند چه نام دارند؟", "options": ["صادرات", "بازرگانی", "ترانزیت", "واردات"], "answer": 0}, {"subject": "مطالعات", "lesson": 8, "q": "بخش عمدهٔ صادرات و واردات کشور ایران از طریق کجا صورت می‌گیرد؟", "options": ["جاده‌های اصلی کشور", "بندرها و به وسیلهٔ کشتی‌ها", "راه‌آهن سراسری کشور", "فرودگاه‌های بزرگ کشور"], "answer": 1}, {"subject": "هدیه", "lesson": 5, "q": "چه کسانی بر پیامبر درود و سلام می‌فرستند؟", "options": ["فقط مسلمانان شهر مدینه و مکه", "خدای مهربان، فرشتگان و همهٔ مسلمانان در سراسر زمین", "فقط پیامبران و فرشتگان مقرب خدا", "فقط فرشتگان آسمان و پیامبران گذشته و آینده"], "answer": 1}, {"subject": "هدیه", "lesson": 5, "q": "نام چه کسی را در تمام نمازهایمان می‌بریم؟", "options": ["حضرت موسی", "حضرت علی", "حضرت ابراهیم", "حضرت محمد"], "answer": 3}, {"subject": "هدیه", "lesson": 5, "q": "پیامبر فرمود نماز چه چیزی است؟", "options": ["بهترین کار", "نور چشم من", "خواب و استراحت من", "خوراک روزانهٔ من"], "answer": 1}, {"subject": "هدیه", "lesson": 5, "q": "به فرمودهٔ پیامبر انجام چه کاری ثواب نماز را هفتاد برابر می‌کند؟", "options": ["مسواک زدن قبل از نماز", "دعا کردن پس از نماز", "وضو گرفتن پیش از نماز", "صدقه دادن به نیازمندان"], "answer": 0}, {"subject": "هدیه", "lesson": 5, "q": "پیامبر فرمود دانش مانند چیست و کلید آن چیست؟", "options": ["دانش مانند نور است و کلید آن خواندن است", "دانش مانند آب است و کلید آن تشنگی است", "دانش مانند گنج است و کلید آن پرسش است", "دانش مانند درخت است و کلید آن تلاش است"], "answer": 2}, {"subject": "هدیه", "lesson": 5, "q": "چه رفتاری کینه را از بین می‌برد؟", "options": ["سکوت کردن", "دعا کردن", "قهر کردن", "خوش‌رویی"], "answer": 3}, {"subject": "هدیه", "lesson": 5, "q": "دو مسلمان نباید بیشتر از چند روز با هم قهر باشند؟", "options": ["هفت روز", "ده روز", "سه روز", "یک روز"], "answer": 2}, {"subject": "هدیه", "lesson": 6, "q": "اموال و وسایلی که مربوط به شخص خاصی است چه نام دارد؟", "options": ["اموال شخصی", "اموال مشترک", "اموال عمومی", "اموال دولتی"], "answer": 0}, {"subject": "هدیه", "lesson": 6, "q": "استفاده از اموال شخصی دیگران بدون اجازه چه حکمی دارد؟", "options": ["اشکالی ندارد", "مستحب است", "حرام است", "مکروه است"], "answer": 2}, {"subject": "هدیه", "lesson": 6, "q": "اموال عمومی چیست؟", "options": ["اموالی که فقط متعلق به یک خانواده و بستگان اوست", "اموال ثروتمندان و صاحبان کارخانه‌ها", "اموالی که متعلق به شخص خاصی نیست و متعلق به همه است", "اموالی که فقط متعلق به یک نفر و خانوادهٔ اوست"], "answer": 2}, {"subject": "هدیه", "lesson": 6, "q": "کم‌فروشی به چه معناست؟", "options": ["گران فروختن جنس به مشتری", "فروشنده جنس کمتر تحویل دهد", "دیر تحویل دادن جنس به مشتری", "جنس خراب و کهنه فروختن"], "answer": 1}, {"subject": "هدیه", "lesson": 6, "q": "کدام‌یک نمونهٔ وسایل عمومی است؟", "options": ["دوچرخهٔ شخصی", "کیف مدرسه", "نیمکت پارک", "کتاب خودمان"], "answer": 2}, {"subject": "هدیه", "lesson": 6, "q": "در اسلام برداشتن مال دیگران بدون اجازه چه حکمی دارد؟", "options": ["حرام است", "اشکالی ندارد", "حلال است", "مکروه است"], "answer": 0}, {"subject": "هدیه", "lesson": 6, "q": "نیمکت‌های داخل پارک جزء چه اموالی هستند؟", "options": ["اموال هیچ‌کس", "اموال شخصی", "اموال یک خانواده", "اموال عمومی"], "answer": 3}, {"subject": "هدیه", "lesson": 7, "q": "به فرمودهٔ امام علی (ع) بهترین ماه سال و بهترین شب سال و بهترین روز هفته کدام‌اند؟", "options": ["شعبان، شب نیمهٔ شعبان، دوشنبه", "محرم، شب عاشورا، پنجشنبه", "ذی‌الحجه، شب عرفه، شنبه", "رمضان، شب قدر، جمعه"], "answer": 3}, {"subject": "هدیه", "lesson": 7, "q": "پیامبر خدا سفارش کرده است که خانواده روز جمعه چه کنند؟", "options": ["خانوادهٔ خود را شادمان کنند", "به مسافرت دور بروند", "روزه بگیرند", "در خانه استراحت کنند"], "answer": 0}, {"subject": "هدیه", "lesson": 7, "q": "خداوند در روز جمعه مؤمنان را به چه چیزی دعوت می‌کند؟", "options": ["نماز جمعه", "صدقه دادن", "دعای کمیل", "زیارت عاشورا"], "answer": 0}, {"subject": "هدیه", "lesson": 7, "q": "نماز جمعه چند رکعت دارد؟", "options": ["یک رکعت", "دو رکعت", "سه رکعت", "چهار رکعت"], "answer": 1}, {"subject": "هدیه", "lesson": 7, "q": "در دو خطبهٔ نماز جمعه دربارهٔ چه مسائلی صحبت می‌شود؟", "options": ["فقط دربارهٔ خرید و فروش و بازار شهر", "فقط دربارهٔ نماز و روزه و احکام آن‌ها", "فقط دربارهٔ تاریخ گذشته و زندگی مردم", "دربارهٔ دین و اخلاق و اوضاع کشور و جهان اسلام"], "answer": 3}, {"subject": "هدیه", "lesson": 7, "q": "غسل جمعه چگونه است؟", "options": ["بدون ترتیب، هر قسمت بدن را که خواستیم می‌شوییم", "اول سر و گردن را می‌شوییم، بعد سمت راست و بعد سمت چپ بدن را", "فقط دست و صورت و پاها را می‌شوییم", "اول پاها، بعد سمت چپ و بعد سمت راست بدن را می‌شوییم"], "answer": 1}];
+var teacherKey = "", config = {}, lastStudents = [];
 
-function fa(n) { return String(n).replace(/[0-9]/g, d => "۰۱۲۳۴۵۶۷۸۹"[d]); }
+function fa(n) { return String(n).replace(/[0-9]/g, function(d){return "۰۱۲۳۴۵۶۷۸۹"[d];}); }
 function $(id) { return document.getElementById(id); }
 // ---- Sounds (WebAudio, no external files) ----
-let audioCtx = null, muted = false;
+var audioCtx = null, muted = false;
 try { muted = localStorage.getItem("quiz5_muted") === "1"; } catch(e) {}
-function ensureAudio() { if (!audioCtx) { try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch(e) {} } if (audioCtx && audioCtx.state === "suspended") audioCtx.resume(); }
-function tone(f, dur, type, vol, delay, slideTo) { if (muted || !audioCtx) return; const t = audioCtx.currentTime + (delay || 0); const o = audioCtx.createOscillator(), g = audioCtx.createGain(); o.type = type || "sine"; o.frequency.setValueAtTime(f, t); if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur); g.gain.setValueAtTime(vol || .12, t); g.gain.exponentialRampToValueAtTime(.0001, t + dur); o.connect(g).connect(audioCtx.destination); o.start(t); o.stop(t + dur + .02); }
-const sfx = {
-  blip() { tone(660, .08, "sine", .07, 0, 880); },
-  success() { tone(659, .14, "sine", .1, 0); tone(784, .14, "sine", .1, .1); tone(1047, .22, "sine", .11, .2); },
-  error() { tone(330, .18, "sine", .05, 0, 220); tone(220, .22, "sine", .04, .14, 165); }
+function ensureAudio() { if (!audioCtx) { try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch(e) {} } if (audioCtx && audioCtx.state === "suspended") { try { audioCtx.resume(); } catch(e) {} } }
+function tone(f, dur, type, vol, delay, slideTo) { if (muted || !audioCtx) return; try { var t = audioCtx.currentTime + (delay || 0); var o = audioCtx.createOscillator(), g = audioCtx.createGain(); o.type = type || "sine"; o.frequency.setValueAtTime(f, t); if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur); g.gain.setValueAtTime(vol || .12, t); g.gain.exponentialRampToValueAtTime(.0001, t + dur); o.connect(g); g.connect(audioCtx.destination); o.start(t); o.stop(t + dur + .02); }catch(e){} }
+var sfx = {
+  blip: function() { tone(660, .08, "sine", .07, 0, 880); },
+  success: function() { tone(659, .14, "sine", .1, 0); tone(784, .14, "sine", .1, .1); tone(1047, .22, "sine", .11, .2); },
+  error: function() { tone(330, .18, "sine", .05, 0, 220); tone(220, .22, "sine", .04, .14, 165); }
 };
 $("mute-btn").textContent = muted ? "🔇" : "🔊";
-$("mute-btn").addEventListener("click", () => { ensureAudio(); muted = !muted; $("mute-btn").textContent = muted ? "🔇" : "🔊"; try { localStorage.setItem("quiz5_muted", muted ? "1" : "0"); } catch(e) {} if (!muted) sfx.blip(); });
-document.addEventListener("click", e => { const b = e.target.closest ? e.target.closest("button") : null; if (b && b.id !== "mute-btn" && !b.disabled) { ensureAudio(); sfx.blip(); } }, true);
+$("mute-btn").addEventListener("click", function() { ensureAudio(); muted = !muted; $("mute-btn").textContent = muted ? "🔇" : "🔊"; try { localStorage.setItem("quiz5_muted", muted ? "1" : "0"); } catch(e) {} if (!muted) sfx.blip(); });
+document.addEventListener("click", function(e) { var b = e.target.closest ? e.target.closest("button") : null; if (b && b.id !== "mute-btn" && !b.disabled) { ensureAudio(); sfx.blip(); } }, true);
 
-async function post(payload) {
-  const res = await fetch(BACKEND_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(payload) });
-  if (!res.ok) throw new Error("http " + res.status);
-  return res.json();
+function post(payload) {
+  return new Promise(function(resolve, reject) {
+    var xhr;
+    try { xhr = new XMLHttpRequest(); } catch(e) { reject(e); return; }
+    xhr.open("POST", BACKEND_URL, true);
+    try { xhr.setRequestHeader("Content-Type", "text/plain;charset=utf-8"); } catch(e) {}
+    try { xhr.timeout = 30000; } catch(e) {}
+    xhr.onreadystatechange = function() {
+      if (xhr.readyState !== 4) return;
+      if (xhr.status >= 200 && xhr.status < 300) {
+        try { resolve(JSON.parse(xhr.responseText)); } catch(e) { reject(e); }
+      } else reject(new Error("http " + xhr.status));
+    };
+    xhr.onerror = function() { reject(new Error("network")); };
+    xhr.ontimeout = function() { reject(new Error("timeout")); };
+    xhr.send(JSON.stringify(payload));
+  });
 }
-function showErr(id, msg) { const e = $(id); e.textContent = msg; e.style.display = "block"; ensureAudio(); sfx.error(); }
+function showErr(id, msg) { var e = $(id); e.textContent = msg; e.style.display = "block"; ensureAudio(); sfx.error(); }
 function hideErr(id) { $(id).style.display = "none"; }
 
 $("login-btn").addEventListener("click", login);
-$("key-input").addEventListener("keydown", e => { if (e.key === "Enter") login(); });
+$("key-input").addEventListener("keydown", function(e) { if ((e.key === "Enter" || e.keyCode === 13)) login(); });
 
-async function login() {
+function login() {
   teacherKey = $("key-input").value.trim();
   if (!teacherKey) { showErr("login-err", "کلید رو وارد کن."); return; }
   $("login-btn").disabled = true; hideErr("login-err");
-  try {
-    const data = await post({ action: "adminResults", key: teacherKey });
+  post({ action: "adminResults", key: teacherKey }).then(function(data) {
     if (!data.ok) { showErr("login-err", "کلید درست نیست."); return; }
     config = data.config || {};
     $("screen-login").classList.add("hidden");
@@ -273,70 +363,68 @@ async function login() {
     renderSubjects();
     renderStudents(data.students || []);
     sfx.success();
-  } catch(e) {
+  }).catch(function(e) {
     showErr("login-err", "اتصال به سرور برقرار نشد. اینترنت رو چک کن.");
-  } finally { $("login-btn").disabled = false; }
+  }).finally(function() { $("login-btn").disabled = false; });
 }
 
 function renderAnswersToggle() {
-  const on = !!config.showAnswers;
+  var on = !!config.showAnswers;
   $("answers-box").classList.toggle("on", on);
   $("answers-state").textContent = on ? "الان روشنه ✅ بچه‌ها جواب‌ها رو می‌بینن" : "الان خاموشه 🔒 بچه‌ها جواب‌ها رو نمی‌بینن";
   $("answers-toggle").textContent = on ? "خاموش کن 🙈" : "روشن کن 👀";
 }
-$("answers-toggle").addEventListener("click", async () => {
-  const btn = $("answers-toggle");
+$("answers-toggle").addEventListener("click", function() {
+  var btn = $("answers-toggle");
   btn.disabled = true; hideErr("config-err"); hideErr("config-ok");
-  const next = Object.assign({}, config);
+  var next = Object.assign({}, config);
   next.showAnswers = !next.showAnswers;
-  try {
-    const data = await post({ action: "setConfig", key: teacherKey, config: next });
+  post({ action: "setConfig", key: teacherKey, config: next }).then(function(data) {
     if (!data.ok) throw new Error("rejected");
     config = data.config;
     renderSubjects();
-    const ok = $("config-ok");
+    var ok = $("config-ok");
     ok.textContent = config.showAnswers ? "نمایش جواب‌ها روشن شد 👀" : "نمایش جواب‌ها خاموش شد 🙈";
     ok.style.display = "block"; sfx.success();
-  } catch(e) {
+  }).catch(function(e) {
     showErr("config-err", "ذخیره نشد. دوباره تلاش کن.");
-  } finally { btn.disabled = false; }
+  }).finally(function() { btn.disabled = false; });
 });
 function renderSubjects() {
   renderAnswersToggle();
-  const box = $("subjects"); box.innerHTML = "";
-  SUBJECTS.forEach(s => {
-    const open = !!config[s.name];
-    const div = document.createElement("div");
+  var box = $("subjects"); box.innerHTML = "";
+  SUBJECTS.forEach(function(s) {
+    var open = !!config[s.name];
+    var div = document.createElement("div");
     div.className = "subject " + (open ? "open" : "locked");
     div.innerHTML =
       '<div class="icon">' + s.icon + '</div>' +
       '<div class="name">' + s.name + '</div>' +
       '<div class="state">' + (open ? "باز است ✅" : "قفل است 🔒") + '</div>';
-    const btn = document.createElement("button");
+    var btn = document.createElement("button");
     btn.className = "toggle";
     btn.textContent = open ? "قفل کن 🔒" : "باز کن 🔓";
-    btn.addEventListener("click", () => toggleSubject(s.name, btn));
+    btn.addEventListener("click", function(){toggleSubject(s.name, btn);});
     div.appendChild(btn);
     box.appendChild(div);
   });
 }
 
-async function toggleSubject(name, btn) {
+function toggleSubject(name, btn) {
   btn.disabled = true; hideErr("config-err"); hideErr("config-ok");
-  const next = Object.assign({}, config);
+  var next = Object.assign({}, config);
   next[name] = !next[name];
-  try {
-    const data = await post({ action: "setConfig", key: teacherKey, config: next });
+  post({ action: "setConfig", key: teacherKey, config: next }).then(function(data) {
     if (!data.ok) throw new Error("rejected");
     config = data.config;
     renderSubjects();
-    const ok = $("config-ok");
+    var ok = $("config-ok");
     ok.textContent = "درس «" + name + "» " + (config[name] ? "باز شد 🔓" : "قفل شد 🔒");
     ok.style.display = "block"; sfx.success();
-  } catch(e) {
+  }).catch(function(e) {
     showErr("config-err", "ذخیره نشد. دوباره تلاش کن.");
     btn.disabled = false;
-  }
+  });
 }
 
 function cellStatus(st) {
@@ -346,160 +434,155 @@ function cellStatus(st) {
 }
 function isTest(s) { return /^تست(\s|$)/.test(String(s.name || "").trim()); }
 function adminCell(s, x) {
-  const st = s.subjects && s.subjects[x.name];
-  let html = cellStatus(st);
+  var st = s.subjects && s.subjects[x.name];
+  var html = cellStatus(st);
   if (st && (st.finished || st.answered)) {
     html += '<button class="detail-btn" data-code="' + s.code + '" data-subject="' + x.name + '">دیدن جواب‌ها 👀</button>';
   }
   return '<td>' + html + '</td>';
 }
 function adminRow(s) {
-  const tr = document.createElement("tr");
-  const allDone = SUBJECTS.every(x => s.subjects && s.subjects[x.name] && s.subjects[x.name].finished);
+  var tr = document.createElement("tr");
+  var allDone = SUBJECTS.every(function(x){return s.subjects && s.subjects[x.name] && s.subjects[x.name].finished;});
   if (allDone) tr.className = "done";
   tr.innerHTML =
     '<td class="name">' + s.name + '</td>' +
     '<td>' + fa(s.code) + '</td>' +
-    SUBJECTS.map(x => adminCell(s, x)).join("");
-  tr.querySelectorAll(".detail-btn").forEach(b =>
-    b.addEventListener("click", () => openDetail(b.dataset.code, b.dataset.subject, b)));
+    SUBJECTS.map(function(x){return adminCell(s, x);}).join("");
+  Array.prototype.forEach.call(tr.querySelectorAll(".detail-btn"), function(b) {
+    b.addEventListener("click", function(){openDetail(b.getAttribute("data-code"), b.getAttribute("data-subject"), b);});
+  });
   return tr;
 }
 function renderStudents(list) {
   lastStudents = list;
-  const students = list.filter(s => !isTest(s));
-  const tests = list.filter(isTest);
-  const parts = SUBJECTS.map(s => {
-    const done = students.filter(x => x.subjects && x.subjects[s.name] && x.subjects[s.name].finished).length;
+  var students = list.filter(function(s){return !isTest(s);});
+  var tests = list.filter(isTest);
+  var parts = SUBJECTS.map(function(s) {
+    var done = students.filter(function(x){return x.subjects && x.subjects[s.name] && x.subjects[s.name].finished;}).length;
     return s.icon + " " + s.name + ": " + fa(done) + " نفر تموم کردن";
   });
   $("summary").textContent = "از " + fa(students.length) + " نفر — " + parts.join("، ") + ".";
-  const body = $("students-body"); body.innerHTML = "";
-  students.forEach(s => body.appendChild(adminRow(s)));
-  const tbody = $("tests-body"); tbody.innerHTML = "";
-  tests.forEach(s => tbody.appendChild(adminRow(s)));
+  var body = $("students-body"); body.innerHTML = "";
+  students.forEach(function(s){body.appendChild(adminRow(s));});
+  var tbody = $("tests-body"); tbody.innerHTML = "";
+  tests.forEach(function(s){tbody.appendChild(adminRow(s));});
   renderManage();
 }
 
 
 // ---- Student management ----
 function manageRow(s) {
-  const row = document.createElement("div");
+  var row = document.createElement("div");
   row.className = "mrow";
-  const nm = document.createElement("span"); nm.className = "mname"; nm.textContent = s.name;
-  const cd = document.createElement("span"); cd.className = "mcode"; cd.textContent = fa(s.code);
-  const eb = document.createElement("button"); eb.className = "mbtn edit"; eb.textContent = "✏️ ویرایش";
-  eb.addEventListener("click", () => editStudent(s, eb));
-  const db = document.createElement("button"); db.className = "mbtn del"; db.textContent = "🗑️ حذف";
-  db.addEventListener("click", () => deleteStudent(s, db));
-  row.append(nm, cd, eb, db);
+  var nm = document.createElement("span"); nm.className = "mname"; nm.textContent = s.name;
+  var cd = document.createElement("span"); cd.className = "mcode"; cd.textContent = fa(s.code);
+  var eb = document.createElement("button"); eb.className = "mbtn edit"; eb.textContent = "✏️ ویرایش";
+  eb.addEventListener("click", function(){editStudent(s, eb);});
+  var db = document.createElement("button"); db.className = "mbtn del"; db.textContent = "🗑️ حذف";
+  db.addEventListener("click", function(){deleteStudent(s, db);});
+  row.appendChild(nm); row.appendChild(cd); row.appendChild(eb); row.appendChild(db);
   return row;
 }
 function renderManage() {
-  const st = $("manage-students"), te = $("manage-tests");
+  var st = $("manage-students"), te = $("manage-tests");
   st.innerHTML = ""; te.innerHTML = "";
-  lastStudents.filter(s => !isTest(s)).forEach(s => st.appendChild(manageRow(s)));
-  lastStudents.filter(isTest).forEach(s => te.appendChild(manageRow(s)));
+  lastStudents.filter(function(s){return !isTest(s);}).forEach(function(s){st.appendChild(manageRow(s));});
+  lastStudents.filter(isTest).forEach(function(s){te.appendChild(manageRow(s));});
 }
-async function refreshAll() {
-  const data = await post({ action: "adminResults", key: teacherKey });
-  if (!data.ok) throw new Error("rejected");
-  config = data.config || config;
-  renderSubjects();
-  renderStudents(data.students || []);
+function refreshAll() {
+  return post({ action: "adminResults", key: teacherKey }).then(function(data) {
+    if (!data.ok) throw new Error("rejected");
+    config = data.config || config;
+    renderSubjects();
+    renderStudents(data.students || []);
+  });
 }
 function manageMsg(msg) {
   hideErr("manage-err");
-  const ok = $("manage-ok"); ok.textContent = msg; ok.style.display = "block"; sfx.success();
+  var ok = $("manage-ok"); ok.textContent = msg; ok.style.display = "block"; sfx.success();
 }
 $("add-btn").addEventListener("click", addStudent);
-$("new-name").addEventListener("keydown", e => { if (e.key === "Enter") addStudent(); });
-async function addStudent() {
-  const name = $("new-name").value.trim();
+$("new-name").addEventListener("keydown", function(e) { if ((e.key === "Enter" || e.keyCode === 13)) addStudent(); });
+function addStudent() {
+  var name = $("new-name").value.trim();
   if (!name) { showErr("manage-err", "اول اسم رو بنویس."); return; }
   $("add-btn").disabled = true; hideErr("manage-err"); hideErr("manage-ok");
-  try {
-    const data = await post({ action: "addStudent", key: teacherKey, name: name });
+  post({ action: "addStudent", key: teacherKey, name: name }).then(function(data) {
     if (!data.ok) throw new Error("rejected");
     $("new-name").value = "";
-    if (data.students) renderStudents(data.students); else await refreshAll();
-    manageMsg("«" + data.name + "» اضافه شد ✅ کد ورودش: " + fa(data.code));
-  } catch(e) {
+    if (data.students) { renderStudents(data.students); manageMsg("«" + data.name + "» اضافه شد ✅ کد ورودش: " + fa(data.code)); } else { return refreshAll().then(function() { manageMsg("«" + data.name + "» اضافه شد ✅ کد ورودش: " + fa(data.code)); }); }
+  }).catch(function(e) {
     showErr("manage-err", "اضافه نشد. دوباره تلاش کن.");
-  } finally { $("add-btn").disabled = false; }
+  }).finally(function() { $("add-btn").disabled = false; });
 }
-async function editStudent(s, btn) {
-  const name = prompt("اسم جدید برای «" + s.name + "» (کدش عوض نمی‌شه):", s.name);
+function editStudent(s, btn) {
+  var name = prompt("اسم جدید برای «" + s.name + "» (کدش عوض نمی‌شه):", s.name);
   if (name === null) return;
   if (!name.trim()) { showErr("manage-err", "اسم نمی‌تونه خالی باشه."); return; }
   btn.disabled = true; hideErr("manage-err"); hideErr("manage-ok");
-  try {
-    const data = await post({ action: "editStudent", key: teacherKey, code: s.code, name: name.trim() });
+  post({ action: "editStudent", key: teacherKey, code: s.code, name: name.trim() }).then(function(data) {
     if (!data.ok) throw new Error("rejected");
-    if (data.students) renderStudents(data.students); else await refreshAll();
-    manageMsg("اسم به «" + data.name + "» تغییر کرد ✅ کدش همونه: " + fa(data.code));
-  } catch(e) {
+    if (data.students) { renderStudents(data.students); manageMsg("اسم به «" + data.name + "» تغییر کرد ✅ کدش همونه: " + fa(data.code)); } else { return refreshAll().then(function() { manageMsg("اسم به «" + data.name + "» تغییر کرد ✅ کدش همونه: " + fa(data.code)); }); }
+  }).catch(function(e) {
     showErr("manage-err", "ویرایش نشد. دوباره تلاش کن.");
     btn.disabled = false;
-  }
+  });
 }
-async function deleteStudent(s, btn) {
+function deleteStudent(s, btn) {
   if (!confirm("«" + s.name + "» حذف بشه؟ نتیجه‌هاش هم پاک می‌شه.")) return;
   btn.disabled = true; hideErr("manage-err"); hideErr("manage-ok");
-  try {
-    const data = await post({ action: "deleteStudent", key: teacherKey, code: s.code });
+  post({ action: "deleteStudent", key: teacherKey, code: s.code }).then(function(data) {
     if (!data.ok) throw new Error("rejected");
-    if (data.students) renderStudents(data.students); else await refreshAll();
-    manageMsg("«" + s.name + "» حذف شد 🗑️");
-  } catch(e) {
+    if (data.students) { renderStudents(data.students); manageMsg("«" + s.name + "» حذف شد 🗑️"); } else { return refreshAll().then(function() { manageMsg("«" + s.name + "» حذف شد 🗑️"); }); }
+  }).catch(function(e) {
     showErr("manage-err", "حذف نشد. دوباره تلاش کن.");
     btn.disabled = false;
-  }
+  });
 }
 
 // ---- Teacher answer review (per student + subject) ----
-async function openDetail(code, subject, btn) {
+function openDetail(code, subject, btn) {
   if (btn) btn.disabled = true;
   hideErr("results-err");
-  try {
-    const data = await post({ action: "adminDetail", key: teacherKey, code: code, subject: subject });
+  post({ action: "adminDetail", key: teacherKey, code: code, subject: subject }).then(function(data) {
     if (!data.ok) throw new Error("rejected");
     renderDetail(data);
     $("screen-admin").classList.add("hidden");
     $("screen-detail").classList.remove("hidden");
     window.scrollTo(0, 0);
-  } catch(e) {
+  }).catch(function(e) {
     showErr("results-err", "جواب‌ها نیومد. دوباره تلاش کن.");
-  } finally { if (btn) btn.disabled = false; }
+  }).finally(function() { if (btn) btn.disabled = false; });
 }
 function renderDetail(d) {
-  const icon = (SUBJECTS.find(x => x.name === d.subject) || {}).icon || "";
+  var icon = (SUBJECTS.find(function(x){return x.name === d.subject;}) || {}).icon || "";
   $("detail-title").textContent = "📝 جواب‌های " + d.name + " — " + icon + " " + d.subject;
-  const answered = Object.keys(d.answers || {}).length;
+  var answered = Object.keys(d.answers || {}).length;
   $("detail-summary").textContent = d.finished
     ? "✅ " + fa(d.correct) + " درست، ❌ " + fa(d.wrong) + " غلط، " + fa(d.percent) + "٪"
     : "هنوز آزمون رو تموم نکرده ⏳ تا حالا به " + fa(answered) + " سؤال از ۲۰ جواب داده.";
-  const box = $("detail-review"); box.innerHTML = "";
-  const idxs = QUESTIONS.map((q, i) => i).filter(i => QUESTIONS[i].subject === d.subject);
-  idxs.forEach((qi, n) => {
-    const q = QUESTIONS[qi];
-    const chosen = d.answers ? d.answers[qi] : undefined;
-    const isOk = chosen === q.answer;
-    const div = document.createElement("div");
+  var box = $("detail-review"); box.innerHTML = "";
+  var idxs = QUESTIONS.map(function(q, i){return i;}).filter(function(i){return QUESTIONS[i].subject === d.subject;});
+  idxs.forEach(function(qi, n) {
+    var q = QUESTIONS[qi];
+    var chosen = d.answers ? d.answers[qi] : undefined;
+    var isOk = chosen === q.answer;
+    var div = document.createElement("div");
     div.className = "rev-item " + (isOk ? "ok" : "bad");
-    const qd = document.createElement("div"); qd.className = "rev-q";
+    var qd = document.createElement("div"); qd.className = "rev-q";
     qd.textContent = fa(n + 1) + ". " + q.q;
-    const mine = document.createElement("div"); mine.className = "rev-mine " + (isOk ? "ok" : "bad");
+    var mine = document.createElement("div"); mine.className = "rev-mine " + (isOk ? "ok" : "bad");
     mine.textContent = (chosen === undefined || chosen === -1)
       ? "جواب دانش‌آموز: بی‌جواب ⏰ ❌ غلط"
       : "جواب دانش‌آموز: " + q.options[chosen] + (isOk ? " ✅ درست" : " ❌ غلط");
-    const corr = document.createElement("div"); corr.className = "rev-correct";
+    var corr = document.createElement("div"); corr.className = "rev-correct";
     corr.textContent = "جواب درست: " + q.options[q.answer] + " ✅";
     div.appendChild(qd); div.appendChild(mine); div.appendChild(corr);
     box.appendChild(div);
   });
 }
-$("detail-back").addEventListener("click", () => {
+$("detail-back").addEventListener("click", function() {
   $("detail-review").innerHTML = "";
   $("screen-detail").classList.add("hidden");
   $("screen-admin").classList.remove("hidden");
@@ -508,21 +591,21 @@ $("detail-back").addEventListener("click", () => {
 
 // ---- Share view: results WITHOUT student codes ----
 function renderShare() {
-  const students = lastStudents.filter(s => !isTest(s));
-  const parts = SUBJECTS.map(s => {
-    const done = students.filter(x => x.subjects && x.subjects[s.name] && x.subjects[s.name].finished).length;
+  var students = lastStudents.filter(function(s){return !isTest(s);});
+  var parts = SUBJECTS.map(function(s) {
+    var done = students.filter(function(x){return x.subjects && x.subjects[s.name] && x.subjects[s.name].finished;}).length;
     return s.icon + " " + s.name + ": " + fa(done) + " نفر تموم کردن";
   });
   $("share-summary").textContent = "از " + fa(students.length) + " نفر — " + parts.join("، ") + ".";
-  const body = $("share-body"); body.innerHTML = "";
-  students.forEach(s => {
-    const tr = document.createElement("tr");
+  var body = $("share-body"); body.innerHTML = "";
+  students.forEach(function(s) {
+    var tr = document.createElement("tr");
     tr.innerHTML = '<td class="name">' + s.name + '</td>' +
-      SUBJECTS.map(x => '<td>' + cellStatus(s.subjects && s.subjects[x.name]) + '</td>').join("");
+      SUBJECTS.map(function(x){return '<td>' + cellStatus(s.subjects && s.subjects[x.name]) + '</td>';}).join("");
     body.appendChild(tr);
   });
 }
-$("share-btn").addEventListener("click", () => {
+$("share-btn").addEventListener("click", function() {
   renderShare();
   // remove codes from DOM entirely while share view is shown
   $("students-body").innerHTML = "";
@@ -536,7 +619,7 @@ $("share-btn").addEventListener("click", () => {
   $("screen-share").classList.remove("hidden");
   window.scrollTo(0, 0);
 });
-$("share-back").addEventListener("click", () => {
+$("share-back").addEventListener("click", function() {
   $("share-body").innerHTML = "";
   $("screen-share").classList.add("hidden");
   $("screen-admin").classList.remove("hidden");
@@ -544,18 +627,17 @@ $("share-back").addEventListener("click", () => {
   window.scrollTo(0, 0);
 });
 
-$("refresh-btn").addEventListener("click", async () => {
+$("refresh-btn").addEventListener("click", function() {
   $("refresh-btn").disabled = true; hideErr("results-err");
-  try {
-    const data = await post({ action: "adminResults", key: teacherKey });
+  post({ action: "adminResults", key: teacherKey }).then(function(data) {
     if (!data.ok) throw new Error("rejected");
     config = data.config || config;
     renderSubjects();
     renderStudents(data.students || []);
     sfx.success();
-  } catch(e) {
+  }).catch(function(e) {
     showErr("results-err", "تازه‌سازی نشد. دوباره تلاش کن.");
-  } finally { $("refresh-btn").disabled = false; }
+  }).finally(function() { $("refresh-btn").disabled = false; });
 });
 </script>
 </body>
