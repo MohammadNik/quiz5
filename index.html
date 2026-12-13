@@ -6,7 +6,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <script>
-var APP_VERSION = "20261213030000";
+var APP_VERSION = "20261213122500";
 (function(){try{
   if(location.search&&window.history&&history.replaceState)history.replaceState(null,'',location.pathname);
   var xhr=new XMLHttpRequest();
@@ -236,6 +236,7 @@ body.input-locked button,body.input-locked input{pointer-events:none!important}
       <div class="stat pct"><div class="num" id="r-percent"></div><div class="lbl">درصد 📊</div></div>
     </div>
     <p class="msg" id="result-msg"></p>
+    <p class="msg" id="result-history" style="font-size:16px"></p>
     <div class="review hidden" id="review"></div>
     <button class="btn" id="result-back">برگشت به درس‌ها 🎒</button>
   </div>
@@ -320,6 +321,39 @@ var TIME_PER_Q = 25;
 var lastTickSec = -1;
 var code = "", studentName = "", answers = {}, order = [], pos = 0, timerId = null, timeLeft = 0, locked = false;
 function isTestAccount(){ return !!studentName && studentName.indexOf("تست") === 0; }
+function maxAttempts(){ var m = parseInt(config && config.maxAttempts, 10); return (m===0||m===1||m===2||m===3) ? m : 1; }
+function attemptsUsed(st){ return (st && typeof st.attempts === "number") ? st.attempts : (st && st.finished ? 1 : 0); }
+function canRetake(st){
+  if (!st || !st.finished) return false;
+  if (typeof st.canRetake === "boolean" && !isTestAccount() && maxAttempts() !== 0) {
+    // سرور تازه‌ترین وضعیت را می‌داند؛ ولی اگر معلم دفعات را زیاد کرده باشد از روی config حساب می‌کنیم
+    if (attemptsUsed(st) < maxAttempts()) return true;
+    return st.canRetake && attemptsUsed(st) < maxAttempts();
+  }
+  if (isTestAccount() || maxAttempts() === 0) return true;
+  return attemptsUsed(st) < maxAttempts();
+}
+function attemptsLeftText(st){
+  if (isTestAccount() || maxAttempts() === 0) return "نامحدود می‌تونی دوباره بدی";
+  var left = maxAttempts() - attemptsUsed(st);
+  return left > 0 ? fa(left) + " بار دیگه می‌تونی بدی" : "";
+}
+function canSeeAnswers(){
+  if (!config) return false;
+  if (config.showAnswersMode === "all") return true;
+  if (config.showAnswersMode === "specific")
+    return !!config.showAnswers || (config.showAnswersCodes || []).indexOf(code) !== -1;
+  if (config.showAnswersMode === "none") return false;
+  return !!config.showAnswers;
+}
+var ORDINALS = ["بار اول","بار دوم","بار سوم","بار چهارم","بار پنجم","بار ششم","بار هفتم","بار هشتم","بار نهم","بار دهم"];
+function historyText(hist){
+  if (!hist || hist.length < 2) return "";
+  var parts = [];
+  for (var i = 0; i < hist.length; i++)
+    parts.push((ORDINALS[i] || ("بار " + fa(i+1))) + ": " + fa(hist[i].percent) + "٪");
+  return "📈 " + parts.join("، ");
+}
 var config = {}, subjectStatus = {}, currentSubject = "", included = [], TOTAL = 0;
 var subjectCache = {}; // prefetched start-data per subject (from login)
 var SUBJECTS = ["فارسی","علوم","مطالعات","هدیه"];
@@ -444,7 +478,7 @@ function startQuiz() {
 function prefetchSubjects() {
   SUBJECTS.forEach(function(s) {
     if (!config[s] || subjectCache[s]) return;
-    if (isTestAccount() && subjectStatus[s] && subjectStatus[s].finished) return; // تست: ری‌ست فقط با کلیک روی کارت
+    if (subjectStatus[s] && subjectStatus[s].finished && canRetake(subjectStatus[s])) return; // ری‌ست فقط با کلیک روی کارت
     var entry = { data: null, promise: null };
     entry.promise = post({ action: "start", code: code, subject: s })
       .then(function(d) { if (d && d.ok) entry.data = d; return d; })
@@ -473,7 +507,9 @@ function showMenu() {
     b.className = "subj subj-" + s + (!config[s] ? " locked" : st.finished ? " done" : "");
     var status;
     if (!config[s]) status = "🔒 قفل شده";
-    else if (st.finished) status = isTestAccount() ? "🔄 دوباره بده (قبلی: " + fa(st.percent) + "٪)" : "✅ تموم شده: " + fa(st.percent) + "٪";
+    else if (st.finished) status = canRetake(st)
+      ? "🔄 دوباره بده (قبلی: " + fa(st.percent) + "٪) — " + attemptsLeftText(st)
+      : "✅ تموم شده: " + fa(st.percent) + "٪";
     else if (st.answered > 0) status = "▶️ ادامه: " + fa(st.answered) + " از ۲۰";
     else status = "🚀 شروع آزمون";
     b.innerHTML = '<span class="ic">' + SUBJ_ICON[s] + '</span><span class="nm">' + s + '</span><span class="st">' + status + "</span>";
@@ -488,16 +524,16 @@ function pickSubject(s) {
   ensureAudio(); if(config[s]) sfx.chime(); else sfx.lockedSoft();
   if (!config[s]) return;
   var st = subjectStatus[s] || {};
-  var retake = !!(st.finished && isTestAccount()); // حساب تست: آزمون تمام‌شده دوباره از اول
+  var retake = canRetake(st); // دفعات مجاز مانده: آزمون تمام‌شده دوباره از اول
   if (retake) {
     delete subjectCache[s];
     try { localStorage.removeItem("quiz5_" + code + "_" + s); } catch(e){}
-    subjectStatus[s] = { answered: 0, finished: false };
+    subjectStatus[s] = { answered: 0, finished: false, attempts: attemptsUsed(st), history: st.history || [] };
   }
   // instant next screen, no waiting on the server to paint
   if (st.finished && !retake) {
     currentSubject = s;
-    showResult({ correct: st.correct, wrong: st.wrong, percent: st.percent });
+    showResult({ correct: st.correct, wrong: st.wrong, percent: st.percent }, null, st.history);
   } else {
     showQuizLoading(s);
   }
@@ -519,9 +555,13 @@ function pickSubject(s) {
     var local = JSON.parse(localStorage.getItem("quiz5_" + code + "_" + s) || "{}");
     for (var k in local) if (!(k in answers)) answers[k] = local[k];
   } catch(e){}
+  if (typeof data.attempts === "number" || data.history) {
+    st = Object.assign({}, st, { attempts: data.attempts, history: data.history || st.history });
+    subjectStatus[s] = Object.assign({}, subjectStatus[s], st);
+  }
   if (data.finished && data.result) {
     subjectStatus[s] = Object.assign({}, st, { finished: true }, data.result);
-    showResult(data.result, answers); return;
+    showResult(data.result, answers, data.history || st.history); return;
   }
   if (st.finished && !retake) return;
   included = QUESTIONS.map(function(q, i){return i;}).filter(function(i){return QUESTIONS[i].subject === s;});
@@ -602,19 +642,25 @@ function finishQuiz() {
   var percent = Math.round(correct / TOTAL * 100);
   var result = { correct: correct, wrong: wrong, percent: percent };
   saveLocal();
-  subjectStatus[currentSubject] = { answered: TOTAL, finished: true, correct: correct, wrong: wrong, percent: percent };
+  var prevSt = subjectStatus[currentSubject] || {};
+  var localHistory = (prevSt.history || []).concat([{ percent: percent, correct: correct, wrong: wrong }]);
+  subjectStatus[currentSubject] = { answered: TOTAL, finished: true, correct: correct, wrong: wrong, percent: percent,
+    attempts: attemptsUsed(prevSt) + 1, history: localHistory };
   if (subjectCache[currentSubject])
     subjectCache[currentSubject].data = { ok: true, answers: Object.assign({}, answers), config: config, finished: true, result: result };
-  showResult(result, answers);
+  showResult(result, answers, localHistory);
   var subj = currentSubject, ans = Object.assign({}, answers);
   post({ action: "finish", code: code, subject: subj, answers: ans, correct: correct, wrong: wrong, percent: percent })
     .then(function(data) {
       if (data && data.ok && data.result) {
         if (data.config) config = data.config;
-        subjectStatus[subj] = { answered: TOTAL, finished: true, correct: data.result.correct, wrong: data.result.wrong, percent: data.result.percent };
+        subjectStatus[subj] = Object.assign({}, subjectStatus[subj],
+          { answered: TOTAL, finished: true, correct: data.result.correct, wrong: data.result.wrong, percent: data.result.percent,
+            attempts: (typeof data.attempts === "number" ? data.attempts : subjectStatus[subj].attempts),
+            history: data.history || subjectStatus[subj].history });
         if (currentSubject === subj && !$("screen-result").classList.contains("hidden")
-            && (data.result.percent !== percent || config.showAnswers))
-          showResult(data.result, ans);
+            && (data.result.percent !== percent || canSeeAnswers()))
+          showResult(data.result, ans, subjectStatus[subj].history);
       }
     }).catch(function() {});
 }
@@ -641,7 +687,7 @@ function renderReview(ans) {
     box.appendChild(div);
   });
 }
-function showResult(r, reviewAnswers) {
+function showResult(r, reviewAnswers, history) {
   $("result-name").textContent = studentName + " — آزمون " + currentSubject + " " + SUBJ_ICON[currentSubject];
   $("r-correct").textContent = fa(r.correct);
   $("r-wrong").textContent = fa(r.wrong);
@@ -651,7 +697,10 @@ function showResult(r, reviewAnswers) {
     r.percent >= 70 ? "خیلی خوب بود! آفرین 👏" :
     r.percent >= 50 ? "خوب بود، دفعه بعد بهتر هم می‌شی 💪" :
     "اشکالی نداره، بیشتر تمرین کن تا دفعه بعد بترکونی 🌱";
-  var showRev = !!(config && config.showAnswers && reviewAnswers);
+  var histEl = $("result-history");
+  var histTxt = historyText(history || (subjectStatus[currentSubject] && subjectStatus[currentSubject].history));
+  if (histEl) { histEl.textContent = histTxt; histEl.style.display = histTxt ? "block" : "none"; }
+  var showRev = !!(canSeeAnswers() && reviewAnswers);
   $("review").classList.toggle("hidden", !showRev);
   $("screen-result").classList.toggle("review-on", showRev);
   if (showRev) renderReview(reviewAnswers);

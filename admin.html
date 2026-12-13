@@ -6,7 +6,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <script>
-var APP_VERSION = "20261213030000";
+var APP_VERSION = "20261213122500";
 (function(){try{
   if(location.search&&window.history&&history.replaceState)history.replaceState(null,'',location.pathname);
   var xhr=new XMLHttpRequest();
@@ -103,6 +103,14 @@ tr.done td{background:#f0fdf4}
 .answers-box.on{border-color:#22c55e;background:#f0fdf4}
 .answers-box .toggle{background-color:#16a34a;background:linear-gradient(90deg,#16a34a,#22c55e)}
 .answers-box.on .toggle{background-color:#dc2626;background:linear-gradient(90deg,#dc2626,#f97316)}
+.optrow{display:-webkit-flex;display:flex;-webkit-flex-wrap:wrap;flex-wrap:wrap;-webkit-justify-content:center;justify-content:center;margin-bottom:12px}
+.optrow label{background:rgba(255,255,255,.85);border:2px solid #ddd6fe;border-radius:999px;padding:10px 18px;margin:4px;font-weight:800;cursor:pointer;color:#312e81}
+.optrow input{margin-left:6px;width:18px;height:18px;vertical-align:middle}
+.checklist{max-height:260px;overflow-y:auto;text-align:right;border:2px solid #e9d5ff;border-radius:16px;background:rgba(255,255,255,.8);margin-bottom:12px}
+.crow{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;padding:10px 14px;border-bottom:1px solid #ede9fe;font-weight:700;color:#312e81;cursor:pointer}
+.crow input{width:20px;height:20px;margin-left:10px}
+.crow .ccode{margin-right:auto;background:#ede9fe;border-radius:999px;padding:2px 12px;direction:ltr;font-weight:800}
+.hist{display:block;font-size:13px;color:#6d28d9;font-weight:700;margin-top:4px;line-height:1.8}
 .summary{text-align:center;color:#374151;font-size:16px;margin-bottom:16px;line-height:2;font-weight:700}
 
 input[type=text]{width:100%;padding:16px;font-size:19px;font-weight:700;text-align:center;border:3px solid #ddd6fe;border-radius:20px;outline:none;font-family:inherit;background:rgba(255,255,255,.92);color:#4c1d95;-webkit-transition:border-color .2s,box-shadow .2s;transition:border-color .2s,box-shadow .2s}
@@ -170,11 +178,31 @@ input[type=text]:focus{border-color:#db2777;box-shadow:0 0 0 6px rgba(219,39,119
       <h2>📚 درس‌های آزمون</h2>
       <p class="sub" style="text-align:right;margin-bottom:14px">درس قفل‌شده تو آزمون بچه‌ها نمیاد. الان فارسی و هدیه قفلن، علوم و مطالعات بازن.</p>
       <div class="subjects" id="subjects"></div>
+      <div class="answers-box" id="attempts-box">
+        <div class="ttl">🔁 تعداد دفعات آزمون</div>
+        <div class="desc">هر دانش‌آموز هر درس رو چند بار می‌تونه بده؟ اکانت‌های تست همیشه نامحدودن.</div>
+        <div class="optrow" id="attempts-row">
+          <label><input type="radio" name="maxAttempts" value="1">یک بار</label>
+          <label><input type="radio" name="maxAttempts" value="2">دو بار</label>
+          <label><input type="radio" name="maxAttempts" value="3">سه بار</label>
+          <label><input type="radio" name="maxAttempts" value="0">نامحدود ♾️</label>
+        </div>
+        <div class="state" id="attempts-state"></div>
+      </div>
       <div class="answers-box" id="answers-box">
         <div class="ttl">👀 نمایش جواب‌ها به دانش‌آموز بعد از آزمون</div>
-        <div class="desc">وقتی روشنش کنی، بچه‌ها تو صفحه نتیجه می‌بینن هر سؤال رو درست زدن یا غلط و جواب درست چیه. تا وقتی خاموشه فقط تعداد درست و غلط و درصد رو می‌بینن.</div>
+        <div class="desc">مشخص کن جواب درست سؤال‌ها تو صفحه نتیجه برای کی نشون داده بشه.</div>
+        <div class="optrow" id="showmode-row">
+          <label><input type="radio" name="showMode" value="none">هیچ‌کس 🙈</label>
+          <label><input type="radio" name="showMode" value="all">همه 👀</label>
+          <label><input type="radio" name="showMode" value="specific">فقط افراد خاص 🎯</label>
+        </div>
+        <div id="specific-box" class="hidden">
+          <input type="text" id="specific-search" placeholder="🔎 جست‌وجوی اسم دانش‌آموز…" autocomplete="off" style="margin-bottom:12px">
+          <div class="checklist" id="specific-list"></div>
+        </div>
         <div class="state" id="answers-state"></div>
-        <button class="toggle" id="answers-toggle"></button>
+        <button class="toggle" id="answers-save">ذخیره تنظیمات جواب‌ها 💾</button>
       </div>
       <div class="okmsg" id="config-ok"></div>
       <div class="err" id="config-err"></div>
@@ -368,27 +396,110 @@ function login() {
   }).finally(function() { $("login-btn").disabled = false; });
 }
 
-function renderAnswersToggle() {
-  var on = !!config.showAnswers;
-  $("answers-box").classList.toggle("on", on);
-  $("answers-state").textContent = on ? "الان روشنه ✅ بچه‌ها جواب‌ها رو می‌بینن" : "الان خاموشه 🔒 بچه‌ها جواب‌ها رو نمی‌بینن";
-  $("answers-toggle").textContent = on ? "خاموش کن 🙈" : "روشن کن 👀";
+var pendingCodes = null;
+function showMode() {
+  if (config.showAnswersMode === "none" || config.showAnswersMode === "all" || config.showAnswersMode === "specific")
+    return config.showAnswersMode;
+  return config.showAnswers ? "all" : "none";
 }
-$("answers-toggle").addEventListener("click", function() {
-  var btn = $("answers-toggle");
-  btn.disabled = true; hideErr("config-err"); hideErr("config-ok");
-  var next = Object.assign({}, config);
-  next.showAnswers = !next.showAnswers;
-  post({ action: "setConfig", key: teacherKey, config: next }).then(function(data) {
+function maxAttemptsVal() {
+  var m = parseInt(config.maxAttempts, 10);
+  return (m === 0 || m === 1 || m === 2 || m === 3) ? m : 1;
+}
+function attemptsLabel(m) { return m === 0 ? "نامحدود ♾️" : fa(m) + " بار"; }
+function saveConfig(next, msg, btn) {
+  if (btn) btn.disabled = true;
+  hideErr("config-err"); hideErr("config-ok");
+  return post({ action: "setConfig", key: teacherKey, config: next }).then(function(data) {
     if (!data.ok) throw new Error("rejected");
     config = data.config;
+    pendingCodes = null;
     renderSubjects();
     var ok = $("config-ok");
-    ok.textContent = config.showAnswers ? "نمایش جواب‌ها روشن شد 👀" : "نمایش جواب‌ها خاموش شد 🙈";
+    ok.textContent = msg;
     ok.style.display = "block"; sfx.success();
   }).catch(function(e) {
     showErr("config-err", "ذخیره نشد. دوباره تلاش کن.");
-  }).finally(function() { btn.disabled = false; });
+    renderSubjects();
+  }).finally(function() { if (btn) btn.disabled = false; });
+}
+function renderAnswersToggle() {
+  var mode = showMode();
+  var radios = document.querySelectorAll('input[name="showMode"]');
+  Array.prototype.forEach.call(radios, function(r){ r.checked = (r.value === mode); });
+  var att = document.querySelectorAll('input[name="maxAttempts"]');
+  Array.prototype.forEach.call(att, function(r){ r.checked = (parseInt(r.value, 10) === maxAttemptsVal()); });
+  $("attempts-state").textContent = "الان هر دانش‌آموز هر درس رو " + attemptsLabel(maxAttemptsVal()) + " می‌تونه بده (تست‌ها نامحدود)";
+  $("specific-box").classList.toggle("hidden", mode !== "specific");
+  $("answers-box").classList.toggle("on", mode !== "none");
+  var n = (pendingCodes || config.showAnswersCodes || []).length;
+  $("answers-state").textContent =
+    mode === "all" ? "الان همه بچه‌ها جواب‌ها رو می‌بینن 👀" :
+    mode === "specific" ? "الان فقط " + fa(n) + " نفر خاص جواب‌ها رو می‌بینن 🎯" :
+    "الان هیچ‌کس جواب‌ها رو نمی‌بینه 🔒";
+  renderSpecificList();
+}
+function renderSpecificList() {
+  var box = $("specific-list");
+  if (!box) return;
+  if (!pendingCodes) pendingCodes = (config.showAnswersCodes || []).slice();
+  var q = ($("specific-search").value || "").trim();
+  box.innerHTML = "";
+  var shown = 0;
+  lastStudents.forEach(function(st) {
+    if (q && st.name.indexOf(q) === -1) return;
+    shown++;
+    var row = document.createElement("label");
+    row.className = "crow";
+    var cb = document.createElement("input");
+    cb.type = "checkbox";
+    cb.checked = pendingCodes.indexOf(String(st.code)) !== -1;
+    cb.addEventListener("change", function() {
+      var c = String(st.code), i = pendingCodes.indexOf(c);
+      if (cb.checked && i === -1) pendingCodes.push(c);
+      if (!cb.checked && i !== -1) pendingCodes.splice(i, 1);
+      sfx.blip();
+      var mode = showMode();
+      if (mode === "specific")
+        $("answers-state").textContent = "الان فقط " + fa(pendingCodes.length) + " نفر خاص جواب‌ها رو می‌بینن 🎯 (ذخیره رو بزن)";
+    });
+    var nm = document.createElement("span");
+    nm.textContent = st.name + (isTest(st) ? " 🧪" : "");
+    var cd = document.createElement("span");
+    cd.className = "ccode"; cd.textContent = fa(st.code);
+    row.appendChild(cb); row.appendChild(nm); row.appendChild(cd);
+    box.appendChild(row);
+  });
+  if (!shown) box.innerHTML = '<div class="crow">کسی با این اسم نیست 🤷</div>';
+}
+$("specific-search").addEventListener("input", renderSpecificList);
+Array.prototype.forEach.call(document.querySelectorAll('input[name="maxAttempts"]'), function(r) {
+  r.addEventListener("change", function() {
+    if (!r.checked) return;
+    var next = Object.assign({}, config);
+    next.maxAttempts = parseInt(r.value, 10);
+    saveConfig(next, "تعداد دفعات آزمون شد: " + attemptsLabel(next.maxAttempts) + " 🔁", null);
+  });
+});
+Array.prototype.forEach.call(document.querySelectorAll('input[name="showMode"]'), function(r) {
+  r.addEventListener("change", function() {
+    if (!r.checked) return;
+    sfx.blip();
+    $("specific-box").classList.toggle("hidden", r.value !== "specific");
+    if (r.value === "specific") renderSpecificList();
+  });
+});
+$("answers-save").addEventListener("click", function() {
+  var mode = "none";
+  Array.prototype.forEach.call(document.querySelectorAll('input[name="showMode"]'), function(r){ if (r.checked) mode = r.value; });
+  var next = Object.assign({}, config);
+  next.showAnswersMode = mode;
+  next.showAnswersCodes = (pendingCodes || config.showAnswersCodes || []).slice();
+  next.showAnswers = mode === "all";
+  var msg = mode === "all" ? "نمایش جواب‌ها برای همه روشن شد 👀" :
+    mode === "specific" ? "جواب‌ها فقط برای " + fa(next.showAnswersCodes.length) + " نفر خاص نشون داده می‌شه 🎯" :
+    "نمایش جواب‌ها خاموش شد 🙈";
+  saveConfig(next, msg, $("answers-save"));
 });
 function renderSubjects() {
   renderAnswersToggle();
@@ -411,26 +522,24 @@ function renderSubjects() {
 }
 
 function toggleSubject(name, btn) {
-  btn.disabled = true; hideErr("config-err"); hideErr("config-ok");
   var next = Object.assign({}, config);
   next[name] = !next[name];
-  post({ action: "setConfig", key: teacherKey, config: next }).then(function(data) {
-    if (!data.ok) throw new Error("rejected");
-    config = data.config;
-    renderSubjects();
-    var ok = $("config-ok");
-    ok.textContent = "درس «" + name + "» " + (config[name] ? "باز شد 🔓" : "قفل شد 🔒");
-    ok.style.display = "block"; sfx.success();
-  }).catch(function(e) {
-    showErr("config-err", "ذخیره نشد. دوباره تلاش کن.");
-    btn.disabled = false;
-  });
+  saveConfig(next, "درس «" + name + "» " + (next[name] ? "باز شد 🔓" : "قفل شد 🔒"), btn);
 }
 
+var ORDINALS = ["بار اول","بار دوم","بار سوم","بار چهارم","بار پنجم","بار ششم","بار هفتم","بار هشتم","بار نهم","بار دهم"];
+function historyHtml(st) {
+  var hist = (st && st.history) || [];
+  if (hist.length < 2) return "";
+  var parts = [];
+  for (var i = 0; i < hist.length; i++)
+    parts.push((ORDINALS[i] || ("بار " + fa(i + 1))) + " " + fa(hist[i].percent) + "٪");
+  return '<span class="hist">📈 ' + parts.join("، ") + '</span>';
+}
 function cellStatus(st) {
   if (!st || (!st.finished && !st.answered)) return '<span class="badge none">شروع نکرده</span>';
-  if (!st.finished) return '<span class="badge doing">وسط آزمون: ' + fa(st.answered) + ' از ۲۰</span>';
-  return '<span class="badge done">✅ ' + fa(st.correct) + ' درست، ' + fa(st.wrong) + ' غلط، ' + fa(st.percent) + '٪</span>';
+  if (!st.finished) return '<span class="badge doing">وسط آزمون: ' + fa(st.answered) + ' از ۲۰</span>' + historyHtml(st);
+  return '<span class="badge done">✅ ' + fa(st.correct) + ' درست، ' + fa(st.wrong) + ' غلط، ' + fa(st.percent) + '٪</span>' + historyHtml(st);
 }
 function isTest(s) { return /^تست(\s|$)/.test(String(s.name || "").trim()); }
 function adminCell(s, x) {
@@ -468,6 +577,7 @@ function renderStudents(list) {
   var tbody = $("tests-body"); tbody.innerHTML = "";
   tests.forEach(function(s){tbody.appendChild(adminRow(s));});
   renderManage();
+  renderSpecificList();
 }
 
 
@@ -559,9 +669,16 @@ function renderDetail(d) {
   var icon = (SUBJECTS.find(function(x){return x.name === d.subject;}) || {}).icon || "";
   $("detail-title").textContent = "📝 جواب‌های " + d.name + " — " + icon + " " + d.subject;
   var answered = Object.keys(d.answers || {}).length;
-  $("detail-summary").textContent = d.finished
+  var histTxt = "";
+  if (d.history && d.history.length > 1) {
+    var hp = [];
+    for (var hi = 0; hi < d.history.length; hi++)
+      hp.push((ORDINALS[hi] || ("بار " + fa(hi + 1))) + " " + fa(d.history[hi].percent) + "٪");
+    histTxt = " 📈 " + hp.join("، ");
+  }
+  $("detail-summary").textContent = (d.finished
     ? "✅ " + fa(d.correct) + " درست، ❌ " + fa(d.wrong) + " غلط، " + fa(d.percent) + "٪"
-    : "هنوز آزمون رو تموم نکرده ⏳ تا حالا به " + fa(answered) + " سؤال از ۲۰ جواب داده.";
+    : "هنوز آزمون رو تموم نکرده ⏳ تا حالا به " + fa(answered) + " سؤال از ۲۰ جواب داده.") + histTxt;
   var box = $("detail-review"); box.innerHTML = "";
   var idxs = QUESTIONS.map(function(q, i){return i;}).filter(function(i){return QUESTIONS[i].subject === d.subject;});
   idxs.forEach(function(qi, n) {
@@ -613,6 +730,8 @@ $("share-btn").addEventListener("click", function() {
   $("manage-students").innerHTML = "";
   $("manage-tests").innerHTML = "";
   $("manage-ok").style.display = "none";
+  $("specific-list").innerHTML = "";
+  $("specific-search").value = "";
   $("detail-review").innerHTML = "";
   $("summary").textContent = "";
   $("screen-admin").classList.add("hidden");
