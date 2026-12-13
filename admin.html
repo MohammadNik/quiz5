@@ -2,6 +2,13 @@
 <html lang="fa" dir="rtl">
 <head>
 <meta charset="UTF-8">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<script>
+const APP_VERSION = "20261213081400";
+(function(){try{if(location.search)history.replaceState(null,'',location.pathname);fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(html){var m=html.match(/APP_VERSION\s*=\s*["']([^"']+)["']/);if(!m)return;var remote=m[1];if(remote!==APP_VERSION){var key='app-reloaded:'+location.pathname+':'+remote;if(!sessionStorage.getItem(key)){sessionStorage.setItem(key,'1');location.reload();}}}).catch(function(){});}catch(e){}})();
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>مدیریت آزمون کلاس پنجم (ب)</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;700;800;900&display=swap" rel="stylesheet">
@@ -108,9 +115,12 @@ input[type=text]:focus{border-color:#db2777;box-shadow:0 0 0 6px rgba(219,39,119
 #screen-admin{width:100%;max-width:860px;margin:auto;display:flex;flex-direction:column;gap:18px}
 #screen-admin .card{margin:0}
 @media(max-width:640px){#screen-admin{gap:0}#screen-admin .card{min-height:auto;border-radius:0}}
+#mute-btn{position:fixed;top:14px;inset-inline-end:14px;z-index:20;width:54px;height:54px;border-radius:50%;border:2px solid rgba(255,255,255,.7);background:rgba(255,255,255,.85);font-size:26px;cursor:pointer;box-shadow:0 10px 24px rgba(0,0,0,.3);transition:transform .15s}
+#mute-btn:active{transform:scale(.9)}
 </style>
 </head>
 <body>
+<button id="mute-btn" title="صدا">🔊</button>
 <div class="bg" aria-hidden="true"><span class="blob b1"></span><span class="blob b2"></span><span class="blob b3"></span><span class="blob b4"></span><span class="star s1">⭐</span><span class="star s2">✨</span><span class="star s3">🎈</span><span class="star s4">🚀</span><span class="star s5">🌈</span></div>
 <div class="wrap">
 
@@ -225,12 +235,26 @@ let teacherKey = "", config = {}, lastStudents = [];
 
 function fa(n) { return String(n).replace(/[0-9]/g, d => "۰۱۲۳۴۵۶۷۸۹"[d]); }
 function $(id) { return document.getElementById(id); }
+// ---- Sounds (WebAudio, no external files) ----
+let audioCtx = null, muted = false;
+try { muted = localStorage.getItem("quiz5_muted") === "1"; } catch(e) {}
+function ensureAudio() { if (!audioCtx) { try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch(e) {} } if (audioCtx && audioCtx.state === "suspended") audioCtx.resume(); }
+function tone(f, dur, type, vol, delay, slideTo) { if (muted || !audioCtx) return; const t = audioCtx.currentTime + (delay || 0); const o = audioCtx.createOscillator(), g = audioCtx.createGain(); o.type = type || "sine"; o.frequency.setValueAtTime(f, t); if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur); g.gain.setValueAtTime(vol || .12, t); g.gain.exponentialRampToValueAtTime(.0001, t + dur); o.connect(g).connect(audioCtx.destination); o.start(t); o.stop(t + dur + .02); }
+const sfx = {
+  blip() { tone(660, .08, "sine", .07, 0, 880); },
+  success() { tone(659, .14, "sine", .1, 0); tone(784, .14, "sine", .1, .1); tone(1047, .22, "sine", .11, .2); },
+  error() { tone(330, .18, "sine", .05, 0, 220); tone(220, .22, "sine", .04, .14, 165); }
+};
+$("mute-btn").textContent = muted ? "🔇" : "🔊";
+$("mute-btn").addEventListener("click", () => { ensureAudio(); muted = !muted; $("mute-btn").textContent = muted ? "🔇" : "🔊"; try { localStorage.setItem("quiz5_muted", muted ? "1" : "0"); } catch(e) {} if (!muted) sfx.blip(); });
+document.addEventListener("click", e => { const b = e.target.closest ? e.target.closest("button") : null; if (b && b.id !== "mute-btn" && !b.disabled) { ensureAudio(); sfx.blip(); } }, true);
+
 async function post(payload) {
   const res = await fetch(BACKEND_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(payload) });
   if (!res.ok) throw new Error("http " + res.status);
   return res.json();
 }
-function showErr(id, msg) { const e = $(id); e.textContent = msg; e.style.display = "block"; }
+function showErr(id, msg) { const e = $(id); e.textContent = msg; e.style.display = "block"; ensureAudio(); sfx.error(); }
 function hideErr(id) { $(id).style.display = "none"; }
 
 $("login-btn").addEventListener("click", login);
@@ -248,6 +272,7 @@ async function login() {
     $("screen-admin").classList.remove("hidden");
     renderSubjects();
     renderStudents(data.students || []);
+    sfx.success();
   } catch(e) {
     showErr("login-err", "اتصال به سرور برقرار نشد. اینترنت رو چک کن.");
   } finally { $("login-btn").disabled = false; }
@@ -271,7 +296,7 @@ $("answers-toggle").addEventListener("click", async () => {
     renderSubjects();
     const ok = $("config-ok");
     ok.textContent = config.showAnswers ? "نمایش جواب‌ها روشن شد 👀" : "نمایش جواب‌ها خاموش شد 🙈";
-    ok.style.display = "block";
+    ok.style.display = "block"; sfx.success();
   } catch(e) {
     showErr("config-err", "ذخیره نشد. دوباره تلاش کن.");
   } finally { btn.disabled = false; }
@@ -307,7 +332,7 @@ async function toggleSubject(name, btn) {
     renderSubjects();
     const ok = $("config-ok");
     ok.textContent = "درس «" + name + "» " + (config[name] ? "باز شد 🔓" : "قفل شد 🔒");
-    ok.style.display = "block";
+    ok.style.display = "block"; sfx.success();
   } catch(e) {
     showErr("config-err", "ذخیره نشد. دوباره تلاش کن.");
     btn.disabled = false;
@@ -385,7 +410,7 @@ async function refreshAll() {
 }
 function manageMsg(msg) {
   hideErr("manage-err");
-  const ok = $("manage-ok"); ok.textContent = msg; ok.style.display = "block";
+  const ok = $("manage-ok"); ok.textContent = msg; ok.style.display = "block"; sfx.success();
 }
 $("add-btn").addEventListener("click", addStudent);
 $("new-name").addEventListener("keydown", e => { if (e.key === "Enter") addStudent(); });
@@ -527,6 +552,7 @@ $("refresh-btn").addEventListener("click", async () => {
     config = data.config || config;
     renderSubjects();
     renderStudents(data.students || []);
+    sfx.success();
   } catch(e) {
     showErr("results-err", "تازه‌سازی نشد. دوباره تلاش کن.");
   } finally { $("refresh-btn").disabled = false; }
