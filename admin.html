@@ -6,7 +6,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <script>
-var APP_VERSION = "20261214230000";
+var APP_VERSION = "20261215000000";
 (function(){try{
 if(location.search&&window.history&&history.replaceState)history.replaceState(null,'',location.pathname);
 var xhr=new XMLHttpRequest();
@@ -528,7 +528,7 @@ busy(false);fn(val);}
 try{xhr=new XMLHttpRequest();}catch(e){done(reject,{ambiguous:true,reason:"xhr"});return;}
 xhr.open("POST",BACKEND_URL,true);
 try{xhr.setRequestHeader("Content-Type","text/plain;charset=utf-8");}catch(e){}
-try{xhr.timeout=timeoutMs||180000;}catch(e){}
+try{xhr.timeout=timeoutMs||60000;}catch(e){}
 xhr.onreadystatechange=function(){
 if(xhr.readyState!==4)return;
 var text=xhr.responseText||"";
@@ -546,32 +546,41 @@ catch(e){done(reject,{ambiguous:true,reason:"send"});}
 });
 }
 function verifyWithRefetch(p,before,attempt){
-var waits=[1200,4000,9000];
+var waits=[1500,5000];
 return delayMs(waits[attempt]||9000).then(function(){
 var b=$("busybar");if(b)b.textContent="🔎 پاسخ سرور گم شد؛ دارم بررسی می‌کنم انجام شده یا نه…";
 return rawPost({action:"adminData",key:teacherKey,
 subjectId:(p.subjectId&&String(p.subjectId).indexOf("tmp-")!==0)?p.subjectId:currentSubjectId,
-examId:(p.examId&&String(p.examId).indexOf("tmp-")!==0)?p.examId:""},90000);
+examId:(p.examId&&String(p.examId).indexOf("tmp-")!==0)?p.examId:""},45000);
 }).then(function(d){
 if(d&&d.ok&&verifyApplied(p,before,d))return d;
-if(attempt<2)return verifyWithRefetch(p,before,attempt+1);
+if(attempt<1)return verifyWithRefetch(p,before,attempt+1);
 return null;
 },function(){
-if(attempt<2)return verifyWithRefetch(p,before,attempt+1);
+if(attempt<1)return verifyWithRefetch(p,before,attempt+1);
 return null;
 });
 }
 function post(payload){
 if(!MUTATING[payload.action]){
-return rawPost(payload,180000).then(null,function(err){
-return delayMs(2000).then(function(){return rawPost(payload,180000);});
+return rawPost(payload,60000).then(function(d){
+if(d&&d.error==="busy")return delayMs(3000).then(function(){return rawPost(payload,60000);});
+return d;
+},function(err){
+return delayMs(2000).then(function(){return rawPost(payload,60000);});
 });
 }
 if(!payload.clientId)
 payload.clientId="c"+Date.now().toString(36)+Math.floor(Math.random()*1e9).toString(36);
 var before=snapshotState();
 optimisticApply(payload);renderAll();
-return rawPost(payload,180000).then(function(d){
+return rawPost(payload,60000).then(function(d){
+if(d&&d.error==="busy")return delayMs(3000).then(function(){return rawPost(payload,60000);}).then(function(d2){
+if(d2&&d2.ok===false){restoreState(before);}
+return d2;},function(err2){
+return verifyWithRefetch(payload,before,0).then(function(d3){
+if(d3){d3._recovered=true;showToast("انجام شد ✅");return d3;}
+restoreState(before);throw err2;});});
 if(d&&d.ok===false){restoreState(before);return d;}
 return d;
 },function(err){
