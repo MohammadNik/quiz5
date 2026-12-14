@@ -6,7 +6,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <script>
-var APP_VERSION = "20261215040000";
+var APP_VERSION = "20261215050000";
 (function(){try{
 if(location.search&&window.history&&history.replaceState)history.replaceState(null,'',location.pathname);
 var xhr=new XMLHttpRequest();
@@ -565,19 +565,24 @@ return rawPost({action:"adminData",key:teacherKey,
 subjectId:(p.subjectId&&String(p.subjectId).indexOf("tmp-")!==0)?p.subjectId:currentSubjectId,
 examId:(p.examId&&String(p.examId).indexOf("tmp-")!==0)?p.examId:""},timeoutMs||12000,{silent:!!silent});
 }
-function verifyWithRefetch(p,before,attempt){
-var waits=[600,1800];
-return delayMs(waits[attempt]||9000).then(function(){
+function verifyWithRefetch(p,before,deadline){
+/* پاسخ ذخیره ممکن است گم شود ولی خود تغییر دیر روی سرور بنشیند؛
+تا ۲۵ ثانیه هر ۲ ثانیه adminCheck را می‌خوانیم و فقط بعد از آن خطا می‌دهیم. */
+if(!deadline||deadline<1000000000000)deadline=Date.now()+25000;
+function attempt(){
+var remain=deadline-Date.now();
+if(remain<=0)return Promise.resolve(null);
 var b=$("busybar");if(b)b.textContent="🔎 پاسخ سرور گم شد؛ دارم بررسی می‌کنم انجام شده یا نه…";
-return checkPost(p,4000,true);
-}).then(function(d){
+return checkPost(p,Math.min(4000,remain),true).then(function(d){
 if(d&&d.ok&&verifyApplied(p,before,d))return d;
-if(attempt<1)return verifyWithRefetch(p,before,attempt+1);
-return null;
+if(Date.now()>=deadline)return null;
+return delayMs(Math.min(2000,Math.max(0,deadline-Date.now()))).then(attempt);
 },function(){
-if(attempt<1)return verifyWithRefetch(p,before,attempt+1);
-return null;
+if(Date.now()>=deadline)return null;
+return delayMs(Math.min(2000,Math.max(0,deadline-Date.now()))).then(attempt);
 });
+}
+return delayMs(Math.min(600,Math.max(0,deadline-Date.now()))).then(attempt);
 }
 function post(payload){
 if(!MUTATING[payload.action]){
@@ -601,56 +606,48 @@ function abortMain(){if(mainXhr){try{mainXhr.abort();}catch(e){}mainXhr=null;}}
 function finish(fn,val){if(settled)return;settled=true;
 if(deadlineTimer)clearTimeout(deadlineTimer);busyReset();fn(val);abortMain();}
 /* هرگز بدون تأیید سرور «انجام شد» نمی‌گوییم: یا پاسخ خود ذخیره می‌رسد،
-یا بررسی سبک ثبت‌شدن روی سرور را نشان می‌دهد. اگر تا سقف زمانی هیچ‌کدام
-نشد، وضعیت قبلی برمی‌گردد و خطا نشان داده می‌شود، نه موفقیت الکی. */
+یا بررسی سبک ثبت‌شدن روی سرور را نشان می‌دهد. ثبت ممکن است تا حدود
+۱۵ ثانیه طول بکشد، پس تا ۲۵ ثانیه هر ۲ ثانیه adminCheck را می‌خوانیم
+و فقط بعد از آن خطا می‌دهیم، نه موفقیت الکی و نه خطای زودهنگام. */
+var confirmDeadline=Date.now()+25000;
 deadlineTimer=setTimeout(function(){
 if(settled)return;
-checkPost(payload,2500,true).then(function(d){
-if(settled)return;
-if(d&&d.ok&&verifyApplied(payload,before,d)){recovered(d);return;}
 restoreState(before);finish(reject,{ambiguous:true,reason:"unverified"});
-},function(){
-if(settled)return;
-restoreState(before);finish(reject,{ambiguous:true,reason:"unverified"});
-});
-},9500);
+},25000);
 function recovered(d){d._recovered=true;showToast("انجام شد ✅");finish(resolve,d);}
-var pollDeadline=Date.now()+9500;
 function poll(attempt){
-if(settled||Date.now()>pollDeadline)return;
-delayMs(attempt===0?1500:2500).then(function(){
-if(settled||Date.now()>pollDeadline)return null;
-return checkPost(payload,3500,true);
-}).then(function(d){
-if(settled)return;
-if(d&&d.ok&&verifyApplied(payload,before,d))recovered(d);
-else poll(attempt+1);
-},function(){if(!settled)poll(attempt+1);});
+if(settled||Date.now()>=confirmDeadline)return;
+setTimeout(function(){
+if(settled||Date.now()>=confirmDeadline)return;
+checkPost(payload,Math.min(4000,Math.max(500,confirmDeadline-Date.now())),true).then(function(d){
+if(!settled&&d&&d.ok&&verifyApplied(payload,before,d))recovered(d);
+},function(){});
+poll(attempt+1);
+},attempt===0?1500:2000);
 }
-poll(0);
-rawPost(payload,9000,{onXhr:function(x){mainXhr=x;}}).then(function(d){
+if(SUBJECT_SCOPED[payload.action])poll(0);
+function sendMain(){
 if(settled)return;
-if(d&&d.error==="busy"){
-delayMs(2000).then(function(){return rawPost(payload,9000,{onXhr:function(x){mainXhr=x;}});}).then(function(d2){
+rawPost(payload,Math.max(1000,confirmDeadline-Date.now()),{onXhr:function(x){mainXhr=x;}}).then(function(d){
 if(settled)return;
-if(d2&&d2.ok===false){restoreState(before);}
-finish(resolve,d2);
-},function(err2){
-verifyWithRefetch(payload,before,0).then(function(d3){
-if(settled)return;
-if(d3)recovered(d3);else{restoreState(before);finish(reject,err2);}});
-});
-return;
+if(d&&d.error==="busy"&&Date.now()<confirmDeadline-3000){
+setTimeout(sendMain,2000);return;
 }
 if(d&&d.ok===false){restoreState(before);finish(resolve,d);return;}
 finish(resolve,d);
 },function(err){
 if(settled)return;
-verifyWithRefetch(payload,before,0).then(function(d){
+/* پاسخ گم شده؛ خطا را زود نشان نمی‌دهیم. برای درس/آزمون، poll سبک
+تا سقف ۲۵ ثانیه ادامه دارد؛ برای بقیه هم بررسی تا همان سقف می‌رود. */
+if(!SUBJECT_SCOPED[payload.action]){
+verifyWithRefetch(payload,before,confirmDeadline).then(function(d){
 if(settled)return;
-if(d)recovered(d);else{restoreState(before);finish(reject,err);}
+if(d)recovered(d);
 });
+}
 });
+}
+sendMain();
 });
 }
 /*VERIFY-END*/
@@ -849,7 +846,7 @@ var title=$("exam-title").value.trim(), date=$("exam-date").value.trim();
 if(!title){ showErr("exam-err","عنوان آزمون رو بنویس."); return; }
 hideErr("exam-err"); markExamDraft();
 var btn=$("exam-save"); btn.disabled=true; btn.textContent="⏳ در حال ذخیره…";
-var btnTimer=setTimeout(function(){btn.disabled=false;btn.textContent="💾 ذخیره عنوان/تاریخ";busyReset();},12000);
+var btnTimer=setTimeout(function(){btn.disabled=false;btn.textContent="💾 ذخیره عنوان/تاریخ";busyReset();},27000);
 post({action:"adminSaveExam",key:teacherKey,subjectId:sub.id,examId:ex.id,title:title,date:date})
 .then(function(d){
 clearTimeout(btnTimer);btn.disabled=false; btn.textContent="💾 ذخیره عنوان/تاریخ";
