@@ -6,7 +6,8 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <script>
-var APP_VERSION = "20261215070000";
+var APP_VERSION = "20261215080000";
+var APP_VERSION_LABEL = "نسخه ۸"; /* نمایش ساده برای معلم؛ هر دیپلوی یکی زیاد شود (نسخه ۹، ۱۰، ...) */
 (function(){try{
 if(location.search&&window.history&&history.replaceState)history.replaceState(null,'',location.pathname);
 var xhr=new XMLHttpRequest();
@@ -340,7 +341,7 @@ try{window.scrollTo(0,0);}catch(e){}
 var busyCount=0;
 function busy(on){busyCount+=on?1:-1;if(busyCount<0)busyCount=0;var b=$("busybar");if(b)b.style.display=busyCount?"block":"none";}
 function busyReset(){busyCount=0;var b=$("busybar");if(b)b.style.display="none";}
-(function(){var v="نسخه پنل: "+APP_VERSION;var els=document.querySelectorAll(".app-version");for(var i=0;i<els.length;i++)els[i].textContent=v;})();
+(function(){var v=APP_VERSION_LABEL;var els=document.querySelectorAll(".app-version");for(var i=0;i<els.length;i++)els[i].textContent=v;})();
 /*VERIFY-BEGIN*/
 /* تشخیص درست نتیجه: Apps Script بعد از اجرای doPost ریدایرکت می‌دهد؛ اگر پاسخ
 گم/غیرJSON/تایم‌اوت شد، تغییر ممکن است روی سرور اعمال شده باشد. پس به‌جای
@@ -570,20 +571,54 @@ function done(fn,val){if(settled)return;settled=true;clearTimeout(hard);
 try{delete window[name];}catch(e){window[name]=undefined;}
 if(script.parentNode)script.parentNode.removeChild(script);fn(val);}
 window[name]=function(d){done(resolve,d);};
+script.charset="utf-8";
 script.onerror=function(){done(reject,{ambiguous:true,reason:"jsonp-network"});};
+script.onload=function(){/* callback قبل از load اجرا می‌شود؛ load بدون callback یعنی پاسخ JSONP نبوده */
+setTimeout(function(){done(reject,{ambiguous:true,reason:"jsonp-nocallback"});},300);};
 script.src=BACKEND_URL+"?action=adminCheck&key="+encodeURIComponent(teacherKey)+
 "&callback="+encodeURIComponent(name)+"&_="+Date.now();
 (document.head||document.documentElement).appendChild(script);
 });
 }
+function getCheck(timeoutMs){
+/* همان adminCheck با GET معمولی؛ پاسخ Apps Script بعد از ریدایرکت CORS دارد و خوانده می‌شود */
+return new Promise(function(resolve,reject){
+var xhr,settled=false;
+var hard=setTimeout(function(){try{if(xhr)xhr.abort();}catch(e){}done(reject,{ambiguous:true,reason:"get-timeout"});},timeoutMs||15000);
+function done(fn,val){if(settled)return;settled=true;clearTimeout(hard);fn(val);}
+try{xhr=new XMLHttpRequest();}catch(e){done(reject,{ambiguous:true,reason:"xhr"});return;}
+xhr.open("GET",BACKEND_URL+"?action=adminCheck&key="+encodeURIComponent(teacherKey)+"&_="+Date.now(),true);
+try{xhr.timeout=timeoutMs||15000;}catch(e){}
+xhr.onreadystatechange=function(){
+if(xhr.readyState!==4)return;
+var text=xhr.responseText||"";
+if(xhr.status>=200&&xhr.status<300){
+try{done(resolve,JSON.parse(text));return;}catch(e){}
+var a=text.indexOf("{"),z=text.lastIndexOf("}");
+if(a!==-1&&z>a){try{done(resolve,JSON.parse(text.slice(a,z+1)));return;}catch(e2){}}
+done(reject,{ambiguous:true,reason:"get-non-json",status:xhr.status});
+}else done(reject,{ambiguous:true,reason:"get-http",status:xhr.status});
+};
+xhr.onerror=function(){done(reject,{ambiguous:true,reason:"get-network"});};
+xhr.onabort=function(){done(reject,{ambiguous:true,reason:"get-abort"});};
+xhr.ontimeout=function(){done(reject,{ambiguous:true,reason:"get-timeout"});};
+try{xhr.send(null);}catch(e){done(reject,{ambiguous:true,reason:"get-send"});}
+});
+}
 function checkPost(p,timeoutMs,silent){
-/* تأیید ذخیره با بررسی سبک (فقط اسکلت درس‌ها)؛ adminData کل داده‌ها را می‌فرستد و روی گوشی کند است */
+/* تأیید ذخیره با بررسی سبک (فقط اسکلت درس‌ها)؛ adminData کل داده‌ها را می‌فرستد و روی گوشی کند است.
+علت خطای الکی قبلی: JSONP سقف ۸ ثانیه داشت و بعدش fallback ترتیبی بودجه را می‌خورد؛
+پاسخ گوگل از گوشی ایران دیرتر از ۸ ثانیه می‌رسید و هر تلاش قبل از جواب قطع می‌شد.
+حالا هر دو کانال (JSONP اسکریپت‌تگ + GET معمولی) همزمان با سقف کامل مسابقه می‌دهند؛
+هر کدام زودتر جواب داد همان تأیید است و خرابی یکی، دیگری را نمی‌کشد. */
 if(SUBJECT_SCOPED[p.action]){
-var total=timeoutMs||8000,start=Date.now();
-return jsonpCheck(Math.min(total,8000)).then(function(d){return d;},function(){
-var remain=total-(Date.now()-start);
-if(remain<1000)throw {ambiguous:true,reason:"jsonp-failed"};
-return rawPost({action:"adminCheck",key:teacherKey},remain,{silent:!!silent});
+var total=timeoutMs||15000;
+return new Promise(function(resolve,reject){
+var pending=2,done=false;
+function ok(d){if(done)return;done=true;resolve(d);}
+function bad(e){if(done)return;if(--pending<=0){done=true;reject(e||{ambiguous:true,reason:"check-failed"});}}
+jsonpCheck(total).then(ok,bad);
+getCheck(total).then(ok,bad);
 });
 }
 return rawPost({action:"adminData",key:teacherKey,
@@ -592,13 +627,13 @@ examId:(p.examId&&String(p.examId).indexOf("tmp-")!==0)?p.examId:""},timeoutMs||
 }
 function verifyWithRefetch(p,before,deadline){
 /* پاسخ ذخیره ممکن است گم شود ولی خود تغییر دیر روی سرور بنشیند؛
-تا ۲۵ ثانیه هر ۲ ثانیه adminCheck را می‌خوانیم و فقط بعد از آن خطا می‌دهیم. */
-if(!deadline||deadline<1000000000000)deadline=Date.now()+25000;
+تا ۴۵ ثانیه adminCheck را می‌خوانیم و فقط بعد از آن خطا می‌دهیم. */
+if(!deadline||deadline<1000000000000)deadline=Date.now()+45000;
 function attempt(){
 var remain=deadline-Date.now();
 if(remain<=0)return Promise.resolve(null);
 var b=$("busybar");if(b)b.textContent="🔎 پاسخ سرور گم شد؛ دارم بررسی می‌کنم انجام شده یا نه…";
-return checkPost(p,Math.min(12000,remain),true).then(function(d){
+return checkPost(p,Math.min(15000,remain),true).then(function(d){
 if(d&&d.ok&&verifyApplied(p,before,d))return d;
 if(Date.now()>=deadline)return null;
 return delayMs(Math.min(2000,Math.max(0,deadline-Date.now()))).then(attempt);
@@ -632,24 +667,24 @@ function finish(fn,val){if(settled)return;settled=true;
 if(deadlineTimer)clearTimeout(deadlineTimer);busyReset();fn(val);abortMain();}
 /* هرگز بدون تأیید سرور «انجام شد» نمی‌گوییم: یا پاسخ خود ذخیره می‌رسد،
 یا بررسی سبک ثبت‌شدن روی سرور را نشان می‌دهد. ثبت ممکن است تا حدود
-۱۵ ثانیه طول بکشد، پس تا ۲۵ ثانیه هر ۲ ثانیه adminCheck را می‌خوانیم
+طول بکشد، پس تا ۴۵ ثانیه adminCheck را می‌خوانیم
 و فقط بعد از آن خطا می‌دهیم، نه موفقیت الکی و نه خطای زودهنگام. */
-var confirmDeadline=Date.now()+25000;
+var confirmDeadline=Date.now()+45000;
 deadlineTimer=setTimeout(function(){
 if(settled)return;
 restoreState(before);finish(reject,{ambiguous:true,reason:"unverified"});
-},25000);
+},45000);
 function recovered(d){d._recovered=true;showToast("انجام شد ✅");finish(resolve,d);}
 function poll(attempt){
 if(settled||Date.now()>=confirmDeadline)return;
 setTimeout(function(){
 if(settled||Date.now()>=confirmDeadline)return;
-checkPost(payload,Math.min(12000,Math.max(1000,confirmDeadline-Date.now())),true).then(function(d){
+checkPost(payload,Math.min(15000,Math.max(1000,confirmDeadline-Date.now())),true).then(function(d){
 if(settled)return;
 if(d&&d.ok&&verifyApplied(payload,before,d))recovered(d);
 else poll(attempt+1);
 },function(){if(!settled)poll(attempt+1);});
-},attempt===0?1500:800);
+},attempt===0?1200:1500);
 }
 if(SUBJECT_SCOPED[payload.action])poll(0);
 function sendMain(){
@@ -664,7 +699,7 @@ finish(resolve,d);
 },function(err){
 if(settled)return;
 /* پاسخ گم شده؛ خطا را زود نشان نمی‌دهیم. برای درس/آزمون، poll سبک
-تا سقف ۲۵ ثانیه ادامه دارد؛ برای بقیه هم بررسی تا همان سقف می‌رود. */
+تا سقف ۴۵ ثانیه ادامه دارد؛ برای بقیه هم بررسی تا همان سقف می‌رود. */
 if(!SUBJECT_SCOPED[payload.action]){
 verifyWithRefetch(payload,before,confirmDeadline).then(function(d){
 if(settled)return;
@@ -872,7 +907,7 @@ var title=$("exam-title").value.trim(), date=$("exam-date").value.trim();
 if(!title){ showErr("exam-err","عنوان آزمون رو بنویس."); return; }
 hideErr("exam-err"); markExamDraft();
 var btn=$("exam-save"); btn.disabled=true; btn.textContent="⏳ در حال ذخیره…";
-var btnTimer=setTimeout(function(){btn.disabled=false;btn.textContent="💾 ذخیره عنوان/تاریخ";busyReset();},27000);
+var btnTimer=setTimeout(function(){btn.disabled=false;btn.textContent="💾 ذخیره عنوان/تاریخ";busyReset();},47000);
 post({action:"adminSaveExam",key:teacherKey,subjectId:sub.id,examId:ex.id,title:title,date:date})
 .then(function(d){
 clearTimeout(btnTimer);btn.disabled=false; btn.textContent="💾 ذخیره عنوان/تاریخ";
