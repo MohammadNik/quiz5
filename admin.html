@@ -6,7 +6,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <script>
-var APP_VERSION = "20261215050000";
+var APP_VERSION = "20261215060000";
 (function(){try{
 if(location.search&&window.history&&history.replaceState)history.replaceState(null,'',location.pathname);
 var xhr=new XMLHttpRequest();
@@ -356,7 +356,7 @@ if(toastTimer)clearTimeout(toastTimer);
 toastTimer=setTimeout(function(){t.style.display="none";},3500);}
 function delayMs(ms){return new Promise(function(r){setTimeout(r,ms);});}
 function cloneObj(o){return o==null?o:JSON.parse(JSON.stringify(o));}
-function findSubIn(list,id){if(!list)return null;for(var i=0;i<list.length;i++)if(list[i].id===id)return list[i];return null;}
+function findSubIn(list,id){if(!list)return null;for(var i=0;i<list.length;i++)if(String(list[i].id)===String(id))return list[i];return null;}
 function findExamInSub(sub,id){if(!sub||!sub.exams)return null;for(var i=0;i<sub.exams.length;i++)if(sub.exams[i].id===id)return sub.exams[i];return null;}
 function snapshotState(){return{subjects:cloneObj(subjects),teach:cloneObj(teach),
 students:cloneObj(students),history:cloneObj(history),
@@ -444,7 +444,7 @@ if(c.showAnswersMode!==undefined&&ex.config.showAnswersMode!==c.showAnswersMode)
 if(c.showAnswersCodes!==undefined&&!sameCodes(ex.config.showAnswersCodes,c.showAnswersCodes))return false;
 return true;}
 if(p.action==="adminSaveExam"){
-if(p.examId)return !!ex&&ex.title===p.title&&(ex.date||"")===(p.date||"");
+if(p.examId)return !!ex&&String(ex.title||"").trim()===String(p.title||"").trim()&&String(ex.date||"").trim()===String(p.date||"").trim();
 if(!sub)return false;
 var bIds={};if(bSub)for(i=0;i<bSub.exams.length;i++)bIds[bSub.exams[i].id]=1;
 for(i=0;i<sub.exams.length;i++)
@@ -573,7 +573,7 @@ function attempt(){
 var remain=deadline-Date.now();
 if(remain<=0)return Promise.resolve(null);
 var b=$("busybar");if(b)b.textContent="🔎 پاسخ سرور گم شد؛ دارم بررسی می‌کنم انجام شده یا نه…";
-return checkPost(p,Math.min(4000,remain),true).then(function(d){
+return checkPost(p,Math.min(12000,remain),true).then(function(d){
 if(d&&d.ok&&verifyApplied(p,before,d))return d;
 if(Date.now()>=deadline)return null;
 return delayMs(Math.min(2000,Math.max(0,deadline-Date.now()))).then(attempt);
@@ -619,11 +619,12 @@ function poll(attempt){
 if(settled||Date.now()>=confirmDeadline)return;
 setTimeout(function(){
 if(settled||Date.now()>=confirmDeadline)return;
-checkPost(payload,Math.min(4000,Math.max(500,confirmDeadline-Date.now())),true).then(function(d){
-if(!settled&&d&&d.ok&&verifyApplied(payload,before,d))recovered(d);
-},function(){});
-poll(attempt+1);
-},attempt===0?1500:2000);
+checkPost(payload,Math.min(12000,Math.max(1000,confirmDeadline-Date.now())),true).then(function(d){
+if(settled)return;
+if(d&&d.ok&&verifyApplied(payload,before,d))recovered(d);
+else poll(attempt+1);
+},function(){if(!settled)poll(attempt+1);});
+},attempt===0?1500:800);
 }
 if(SUBJECT_SCOPED[payload.action])poll(0);
 function sendMain(){
