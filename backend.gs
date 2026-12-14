@@ -381,10 +381,15 @@ function getHistory(){ return getChunked_('history_v1') || []; }
 function appendHistory(rec){
   var h = getHistory(); h.push(rec); putChunked_('history_v1', h); return rec;
 }
+
+function normDigits_(s){s=String(s==null?'':s);var out='';for(var i=0;i<s.length;i++){var c=s.charCodeAt(i);if(c>=48&&c<=57)out+=s.charAt(i);else if(c>=0x6F0&&c<=0x6F9)out+=String(c-0x6F0);else if(c>=0x660&&c<=0x669)out+=String(c-0x660);else if(c>=0xFF10&&c<=0xFF19)out+=String(c-0xFF10);else if(c>=0x966&&c<=0x96F)out+=String(c-0x966);else if(c>=0x9E6&&c<=0x9EF)out+=String(c-0x9E6);}return out;}
 function doPost(e){
   var lock = LockService.getScriptLock(); lock.waitLock(15000);
   try {
     var body = JSON.parse(e.postData.contents);
+    if (body.code!=null) body.code = normDigits_(body.code);
+    if (body.newCode!=null) body.newCode = normDigits_(body.newCode);
+    if (body.key!=null) body.key = normDigits_(body.key);
     var subjects = getSubjects();
     var teachActions = {adminData:1,adminSaveTeachCategory:1,adminDeleteTeachCategory:1,
       adminAddVideo:1,adminSaveVideo:1,adminDeleteVideo:1};
@@ -727,7 +732,7 @@ function doPost(e){
   } finally { lock.releaseLock(); }
 }
 function doGet(e){
-  if (e.parameter.action==='results' && e.parameter.key===TEACHER_KEY){
+  if (e.parameter.action==='results' && normDigits_(e.parameter.key)===TEACHER_KEY){
     var subjects = getSubjects(), teach = getTeach();
     return jsonOut({ok:true, subjects:subjects, teach:teach, videos:flatVideos(teach),
       exams:legacyExams(subjects,'','',true),
