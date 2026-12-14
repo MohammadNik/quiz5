@@ -6,7 +6,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <script>
-var APP_VERSION = "20261214220000";
+var APP_VERSION = "20261214230000";
 (function(){try{
 if(location.search&&window.history&&history.replaceState)history.replaceState(null,'',location.pathname);
 var xhr=new XMLHttpRequest();
@@ -933,7 +933,7 @@ continue;
 }
 if(m=line.match(/^(?:جواب|پاسخ|پاسخ درست|جواب درست)\s*[:：\-]\s*(.+)$/)){
 if(!cur){ errors.push("جواب بدون سؤال: "+line); continue; }
-var a=faDigitsToEn(m[1].trim()).replace(/[\)\.\s]+$/,"");
+var a=m[1].trim().replace(/\u064a/g,"\u06cc").replace(/\u0643/g,"\u06a9").replace(/^[\s\u200c]*(?:گزینه|option)\s*/i,"").replace(/[\).\:\-\s\u200c]+$/,"").trim();var aNum=faDigitsToEn(a);if(/^[1-6]$/.test(aNum)&&!/[A-Za-z\u0600-\u06ff]/.test(a))a=aNum;
 if(letters.hasOwnProperty(a)) cur.answer=letters[a];
 else if(/^[1-6]$/.test(a)) cur.answer=parseInt(a,10)-1;
 else {

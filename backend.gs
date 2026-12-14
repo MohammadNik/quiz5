@@ -28,20 +28,37 @@ function jsonOut(obj){ return ContentService.createTextOutput(JSON.stringify(obj
 function uid_(p){ return p + Date.now().toString(36) + Math.floor(Math.random()*1e6).toString(36); }
 // ذخیره تکه‌تکه (سقف هر مقدار در Apps Script حدود ۹ کیلوبایت است)
 function putChunked_(key, obj){
-  var s = JSON.stringify(obj), CH = 6500, n = Math.max(1, Math.ceil(s.length/CH));
-  var old = parseInt(propGet_(key+'_n')||'0',10);
-  for (var i=0;i<n;i++){ var part=s.substr(i*CH,CH);
-    if (propGet_(key+'_'+i)!==part) propSet_(key+'_'+i, part); }
-  if (propGet_(key+'_n')!==String(n)) propSet_(key+'_n', String(n));
-  for (var j=n;j<old;j++) propDel_(key+'_'+j);
+  // تکه‌ها بر اساس کاراکتر ولی با سقف امن بایتی (فارسی ۲ بایت/کاراکتر، سقف هر مقدار ~۹KB)
+  // نسل جدید اول کامل نوشته می‌شود و اشاره‌گر آخر عوض می‌شود؛ خواندن همزمان داده پاره نمی‌بیند.
+  var str = JSON.stringify(obj), CH = 2800, n = Math.max(1, Math.ceil(str.length/CH));
+  var gen = String(Date.now()) + '_' + Math.floor(Math.random()*1e9);
+  for (var i=0;i<n;i++) propSet_(key+'_g'+gen+'_'+i, str.substr(i*CH,CH));
+  propSet_(key+'_gen', gen+'|'+n);
+  // پاک‌سازی نسل قبلی و قالب قدیمی (بهترین تلاش)
+  try{
+    var all = props_().getProperties();
+    for (var k in all){
+      if (k!==key+'_gen' && k.indexOf(key+'_g')===0 && k.indexOf(key+'_g'+gen+'_')!==0) propDel_(k);
+      else if (new RegExp('^'+key+'_\\d+$').test(k) || k===key+'_n') propDel_(k);
+    }
+  }catch(e){}
 }
 function getChunked_(key){
-  var n = parseInt(propGet_(key+'_n')||'0',10);
-  if (!n) return null;
-  var s = '';
-  for (var i=0;i<n;i++){ var part = propGet_(key+'_'+i); if (part===null) return null; s += part; }
-  try { return JSON.parse(s); } catch(e){ return null; }
+  var meta = propGet_(key+'_gen');
+  if (meta){
+    var parts = String(meta).split('|'), gen = parts[0], n = parseInt(parts[1]||'0',10);
+    if (!gen || !n) return null;
+    var s = '';
+    for (var i=0;i<n;i++){ var part = propGet_(key+'_g'+gen+'_'+i); if (part===null) return null; s += part; }
+    try { return JSON.parse(s); } catch(e){ return null; }
+  }
+  var n2 = parseInt(propGet_(key+'_n')||'0',10);
+  if (!n2) return null;
+  var s2 = '';
+  for (var j=0;j<n2;j++){ var p2 = propGet_(key+'_'+j); if (p2===null) return null; s2 += p2; }
+  try { return JSON.parse(s2); } catch(e){ return null; }
 }
+function chunkedExists_(key){ return !!(propGet_(key+'_gen') || propGet_(key+'_n')); }
 function getStudents(){
   var raw = propGet_('students_v1');
   if (!raw){ propSet_('students_v1', JSON.stringify(SEED_STUDENTS)); return JSON.parse(JSON.stringify(SEED_STUDENTS)); }
@@ -112,7 +129,8 @@ function oldExams_(){
 }
 function getSubjects(){
   var existing = getChunked_('subjects_v3');
-  if (existing) return existing; // مهاجرت قبلاً انجام شده؛ اجرای دوباره چیزی را تکثیر نمی‌کند
+  if (existing) return existing;
+  if (chunkedExists_('subjects_v3')) throw new Error('subjects_data_unreadable'); // مهاجرت قبلاً انجام شده؛ اجرای دوباره چیزی را تکثیر نمی‌کند
   // مهاجرت از مدل قدیمی (آزمون ← درس) به مدل جدید (درس ← آزمون)
   // exams_v2 دست‌نخورده می‌ماند (پشتیبان)؛ تاریخچه و وضعیت‌ها هم اصلاً جابه‌جا نمی‌شوند.
   var old = oldExams_(), subjects = [];
@@ -733,6 +751,8 @@ function doPost(e){
   } finally { lock.releaseLock(); }
 }
 function doGet(e){
+  var lock = LockService.getScriptLock(); lock.waitLock(15000);
+  try{
   if (e.parameter.action==='results' && normDigits_(e.parameter.key)===TEACHER_KEY){
     var subjects = getSubjects(), teach = getTeach();
     return jsonOut({ok:true, subjects:subjects, teach:teach, videos:flatVideos(teach),
@@ -740,4 +760,5 @@ function doGet(e){
       students:studentsList(subjects), history:getHistory()});
   }
   return jsonOut({ok:false,error:'forbidden'});
+  } finally { lock.releaseLock(); }
 }
