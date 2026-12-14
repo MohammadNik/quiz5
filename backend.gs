@@ -364,6 +364,21 @@ function legacyExams(subjects, code, name, forAdmin){
   }
   return groups;
 }
+// بررسی سبک تأیید ذخیره: فقط اسکلت درس‌ها/آزمون‌ها، بدون سؤال/دانش‌آموز/تاریخچه/آموزش
+function adminCheckPayload(subjects){
+  var out = { ok:true, lightCheck:true, checkSubjects:[] };
+  for (var i=0;i<subjects.length;i++){
+    var sub = subjects[i], cs = { id:sub.id, name:sub.name, icon:sub.icon||'📚', exams:[] };
+    for (var j=0;j<(sub.exams||[]).length;j++){
+      var ex = sub.exams[j], qids = [];
+      for (var k=0;k<(ex.questions||[]).length;k++) qids.push(ex.questions[k].id);
+      cs.exams.push({ id:ex.id, title:ex.title, date:ex.date||'', locked:!!ex.locked,
+        config:normExamConfig(ex.config), qcount:qids.length, questionIds:qids });
+    }
+    out.checkSubjects.push(cs);
+  }
+  return out;
+}
 function adminPayload(subjects, teach, subject, exam, extra, includeStudents){
   // پاسخ کامل فقط برای adminData (ورود/تازه‌سازی)؛ videos تکراری حذف شد (از teach ساخته می‌شود)
   var out = { ok:true, subjects:subjects, teach:teach,
@@ -424,13 +439,14 @@ function appendHistory(rec){
 }
 
 function normDigits_(s){s=String(s==null?'':s);var out='';for(var i=0;i<s.length;i++){var c=s.charCodeAt(i);if(c>=48&&c<=57)out+=s.charAt(i);else if(c>=0x6F0&&c<=0x6F9)out+=String(c-0x6F0);else if(c>=0x660&&c<=0x669)out+=String(c-0x660);else if(c>=0xFF10&&c<=0xFF19)out+=String(c-0xFF10);else if(c>=0x966&&c<=0x96F)out+=String(c-0x966);else if(c>=0x9E6&&c<=0x9EF)out+=String(c-0x9E6);}return out;}
+var BACKEND_VERSION = '20261215020000';
 function doPost(e){
   var body;
   try { body = JSON.parse(e.postData.contents); }
   catch(err){ return jsonOut({ok:false,error:'bad_json'}); }
   // خواندنی‌ها قفل نمی‌گیرند (اشاره‌گر تکه‌ها اتمی عوض می‌شود) تا پشت ذخیره معلم صف نکشند؛
   // فقط اگر مهاجرت/بذر اولیه لازم باشد قفل می‌گیریم.
-  var readOnly = {config:1,adminData:1,adminHistory:1,adminResults:1,adminDetail:1};
+  var readOnly = {config:1,adminData:1,adminCheck:1,adminHistory:1,adminResults:1,adminDetail:1};
   var isRead = !!readOnly[body.action] ||
     (body.action==='start' && !body.examId && !body.subjectId && !body.subject);
   var needLock = !isRead || !chunkedExists_('subjects_v3') || !propGet_('students_v1') ||
@@ -493,6 +509,9 @@ function doPost(e){
           var pExam = pSubj ? findExamIn(pSubj, prev.examId) : null;
           return jsonOut(subjectPayload(pSubj, pExam, prev));
         }
+      }
+      if (body.action==='adminCheck'){
+        return jsonOut(adminCheckPayload(subjects));
       }
       if (body.action==='adminData'){
         propPreload_();

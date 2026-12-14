@@ -6,25 +6,25 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <script>
-var APP_VERSION = "20261215010000";
+var APP_VERSION = "20261215020000";
 (function(){try{
 if(location.search&&window.history&&history.replaceState)history.replaceState(null,'',location.pathname);
 var xhr=new XMLHttpRequest();
 xhr.open('GET',location.pathname+'?check='+Date.now(),true);
+try{xhr.setRequestHeader('Cache-Control','no-cache');}catch(e0){}
 xhr.onreadystatechange=function(){
 if(xhr.readyState!==4)return;
 if(xhr.status<200||xhr.status>=300)return;
 var m=xhr.responseText.match(/APP_VERSION\s*=\s*["']([^"']+)["']/);
 if(!m||!(m[1]>APP_VERSION))return;
 var key='app-reloaded:'+location.pathname+':'+m[1];
-try{
-var seen=false;
-try{seen=!!localStorage.getItem(key);}catch(e1){}
-if(!seen&&window.sessionStorage)seen=!!sessionStorage.getItem(key);
-if(!seen){try{localStorage.setItem(key,'1');}catch(e2){}
-try{sessionStorage.setItem(key,'1');}catch(e3){}
-location.reload();}
-}catch(e){}
+var tries=0;
+try{tries=parseInt(localStorage.getItem(key)||'0',10)||0;}catch(e1){}
+if(tries>=3)return;
+try{localStorage.setItem(key,String(tries+1));}catch(e2){}
+try{sessionStorage.setItem(key,String(tries+1));}catch(e3){}
+/* ریلود ساده ممکن است همان نسخه کش‌شده قدیمی را برگرداند؛ با پارامتر نسخه مجبورش می‌کنیم */
+location.replace(location.pathname+'?v='+m[1]+'&t='+Date.now());
 };
 xhr.send(null);
 }catch(e){}})();
@@ -428,7 +428,7 @@ if(a.length!==b.length)return false;
 for(var i=0;i<a.length;i++)if(String(a[i])!==String(b[i]))return false;return true;}
 function verifyApplied(p,before,data){
 try{
-var subs=data.subjects||[],sub=findSubIn(subs,p.subjectId);
+var subs=data.checkSubjects||data.subjects||[],sub=findSubIn(subs,p.subjectId);
 var bSub=findSubIn(before.subjects,p.subjectId);
 var ex=sub?findExamInSub(sub,p.examId):null;
 var bEx=bSub?findExamInSub(bSub,p.examId):null;
@@ -457,6 +457,8 @@ data.subjectId=subs[i].id;data.examId=subs[i].exams.length?subs[i].exams[0].id:"
 return false;}
 if(p.action==="adminDeleteSubject")return !findSubIn(subs,p.subjectId);
 if(p.action==="adminSaveQuestion"){if(!ex)return false;var q=p.question||{};
+if(ex.questionIds){if(q.id)return ex.questionIds.indexOf(q.id)!==-1;
+return bEx&&ex.qcount>(bEx.questions||[]).length;}
 var bQIds={};if(bEx)for(i=0;i<bEx.questions.length;i++)bQIds[bEx.questions[i].id]=1;
 for(i=0;i<ex.questions.length;i++){var qq=ex.questions[i];
 if(q.id&&qq.id!==q.id)continue;
@@ -465,6 +467,7 @@ if(qq.q===q.q&&qq.answer===q.answer&&
 JSON.stringify(qq.options)===JSON.stringify(q.options))return true;}
 return false;}
 if(p.action==="adminDeleteQuestion"){if(!ex)return false;
+if(ex.questionIds)return ex.questionIds.indexOf(p.questionId)===-1;
 for(i=0;i<ex.questions.length;i++)if(ex.questions[i].id===p.questionId)return false;
 return true;}
 if(p.action==="adminImportQuestions"){if(!ex||!bEx)return false;
@@ -473,7 +476,7 @@ for(i=0;i<list.length;i++){var iq=list[i];
 if(iq&&iq.q&&iq.options&&iq.options.length>=2&&iq.options.length<=6&&
 iq.answer>=0&&iq.answer<iq.options.length&&
 iq.options.every(function(o){return !!String(o||"").trim();}))expected++;}
-var added=ex.questions.length-bEx.questions.length;
+var added=(ex.qcount!==undefined?ex.qcount:ex.questions.length)-bEx.questions.length;
 if(added>=expected&&expected>0){data.added=added;
 data.skipped=Math.max(0,list.length-added);return true;}
 return false;}
@@ -545,13 +548,20 @@ try{xhr.send(JSON.stringify(payload));}
 catch(e){done(reject,{ambiguous:true,reason:"send"});}
 });
 }
-function verifyWithRefetch(p,before,attempt){
-var waits=[800,2500];
-return delayMs(waits[attempt]||9000).then(function(){
-var b=$("busybar");if(b)b.textContent="🔎 پاسخ سرور گم شد؛ دارم بررسی می‌کنم انجام شده یا نه…";
+var SUBJECT_SCOPED={adminSaveSubject:1,adminDeleteSubject:1,adminSaveExam:1,adminDeleteExam:1,
+adminToggleLock:1,setConfig:1,adminSaveQuestion:1,adminDeleteQuestion:1,adminImportQuestions:1};
+function checkPost(p,timeoutMs){
+/* تأیید ذخیره با بررسی سبک (فقط اسکلت درس‌ها)؛ adminData کل داده‌ها را می‌فرستد و روی گوشی کند است */
+if(SUBJECT_SCOPED[p.action])return rawPost({action:"adminCheck",key:teacherKey},timeoutMs||8000);
 return rawPost({action:"adminData",key:teacherKey,
 subjectId:(p.subjectId&&String(p.subjectId).indexOf("tmp-")!==0)?p.subjectId:currentSubjectId,
-examId:(p.examId&&String(p.examId).indexOf("tmp-")!==0)?p.examId:""},15000);
+examId:(p.examId&&String(p.examId).indexOf("tmp-")!==0)?p.examId:""},timeoutMs||12000);
+}
+function verifyWithRefetch(p,before,attempt){
+var waits=[600,1800];
+return delayMs(waits[attempt]||9000).then(function(){
+var b=$("busybar");if(b)b.textContent="🔎 پاسخ سرور گم شد؛ دارم بررسی می‌کنم انجام شده یا نه…";
+return checkPost(p,8000);
 }).then(function(d){
 if(d&&d.ok&&verifyApplied(p,before,d))return d;
 if(attempt<1)return verifyWithRefetch(p,before,attempt+1);
@@ -578,15 +588,28 @@ optimisticApply(payload);renderAll();
 ثبت شده؛ همزمان وضعیت را می‌خوانیم و به‌محض تأیید ثبت، تمام می‌کنیم. */
 var settled=false;
 return new Promise(function(resolve,reject){
-function finish(fn,val){if(settled)return;settled=true;fn(val);}
+var hardTimer=null;
+function finish(fn,val){if(settled)return;settled=true;
+if(hardTimer)clearTimeout(hardTimer);fn(val);}
+/* سقف قطعی ۱۰ ثانیه برای کارهای درس/آزمون (ذخیره عنوان، باز/قفل): تغییر خوش‌بینانه
+همان لحظه دیده می‌شود و تأیید سبک معمولاً زودتر می‌رسد؛ اسپینر بیشتر از این نمی‌ماند */
+if(SUBJECT_SCOPED[payload.action])hardTimer=setTimeout(function(){
+if(settled)return;
+var cs=subjects.map(function(sub){return{id:sub.id,name:sub.name,icon:sub.icon,
+exams:(sub.exams||[]).map(function(ex){return{id:ex.id,title:ex.title,date:ex.date||"",
+locked:!!ex.locked,config:ex.config||{},qcount:(ex.questions||[]).length,
+questionIds:(ex.questions||[]).map(function(q){return q.id;})};})};});
+showToast("انجام شد ✅");
+finish(resolve,{ok:true,lightCheck:true,_optimistic:true,checkSubjects:cs,
+subjectId:payload.subjectId||currentSubjectId,examId:payload.examId||currentExamId});
+},10000);
 function recovered(d){d._recovered=true;showToast("انجام شد ✅");finish(resolve,d);}
+var pollDeadline=Date.now()+10000;
 function poll(attempt){
-if(settled||attempt>4)return;
-delayMs(attempt===0?3500:3000).then(function(){
-if(settled)return null;
-return rawPost({action:"adminData",key:teacherKey,
-subjectId:(payload.subjectId&&String(payload.subjectId).indexOf("tmp-")!==0)?payload.subjectId:currentSubjectId,
-examId:(payload.examId&&String(payload.examId).indexOf("tmp-")!==0)?payload.examId:""},12000);
+if(settled||Date.now()>pollDeadline)return;
+delayMs(attempt===0?1200:2000).then(function(){
+if(settled||Date.now()>pollDeadline)return null;
+return checkPost(payload,6000);
 }).then(function(d){
 if(settled)return;
 if(d&&d.ok&&verifyApplied(payload,before,d))recovered(d);
@@ -594,10 +617,10 @@ else poll(attempt+1);
 },function(){if(!settled)poll(attempt+1);});
 }
 poll(0);
-rawPost(payload,20000).then(function(d){
+rawPost(payload,12000).then(function(d){
 if(settled)return;
 if(d&&d.error==="busy"){
-delayMs(2000).then(function(){return rawPost(payload,20000);}).then(function(d2){
+delayMs(2000).then(function(){return rawPost(payload,12000);}).then(function(d2){
 if(settled)return;
 if(d2&&d2.ok===false){restoreState(before);}
 finish(resolve,d2);
@@ -657,6 +680,22 @@ return [jy,jm,jd];
 }
 function applyData(data, keepSubject){
 if(!data)return;
+if(data.checkSubjects){
+/* اسکلت سبک فقط فیلدهای آزمون را به‌روز می‌کند؛ سؤال‌های محلی دست نمی‌خورند */
+data.checkSubjects.forEach(function(cs){
+var sub=findSubIn(subjects,cs.id);
+if(!sub){subjects.push({id:cs.id,name:cs.name,icon:cs.icon,exams:[]});sub=findSubIn(subjects,cs.id);}
+sub.name=cs.name;sub.icon=cs.icon;
+cs.exams.forEach(function(ce){
+var ex=findExamInSub(sub,ce.id);
+if(!ex){sub.exams.push({id:ce.id,title:ce.title,date:ce.date,locked:ce.locked,config:ce.config,questions:[]});}
+else{ex.title=ce.title;ex.date=ce.date;ex.locked=ce.locked;ex.config=ce.config;}
+});
+});
+if(data.subjectId)currentSubjectId=data.subjectId;
+if(data.examId)currentExamId=data.examId;
+renderAll();return;
+}
 if(data.subjects)subjects=data.subjects;
 if(data.deletedSubjectId)
 subjects=subjects.filter(function(x){return x.id!==data.deletedSubjectId;});
