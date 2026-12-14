@@ -6,7 +6,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <script>
-var APP_VERSION = "20261215030000";
+var APP_VERSION = "20261215040000";
 (function(){try{
 if(location.search&&window.history&&history.replaceState)history.replaceState(null,'',location.pathname);
 var xhr=new XMLHttpRequest();
@@ -42,6 +42,7 @@ xhr.send(null);
 <div style="font-size:50px;text-align:center">🔐</div>
 <h1>مدیریت آزمون کلاس پنجم (ب)</h1>
 <p class="sub">کلید معلم رو وارد کن.</p>
+<div class="app-version" style="text-align:center;font-weight:800;color:#6d28d9;margin:-14px 0 16px"></div>
 <input type="tel" id="key-input" inputmode="numeric" pattern="[0-9]*" placeholder="کلید معلم" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
 <button class="btn" id="login-btn">ورود</button>
 <div class="err" id="login-err"></div>
@@ -55,6 +56,7 @@ xhr.send(null);
 <button class="tabbtn" data-tab="teach">🎬 آموزش</button>
 <button class="tabbtn" data-tab="settings">⚙️ تنظیمات</button>
 <button class="tabbtn" id="logout-btn" style="background:#dc2626;color:#fff">🚪 خروج</button>
+<span class="app-version" style="color:#fde68a;font-weight:900;font-size:14px;align-self:center;padding:0 6px"></span>
 </div>
 <div class="busybar" id="busybar">⏳ در حال انجام… چند ثانیه صبر کن</div><div id="toast"></div>
 <div class="card tabpane" data-pane="lessons">
@@ -337,6 +339,8 @@ try{window.scrollTo(0,0);}catch(e){}
 (function(){var btns=document.querySelectorAll(".tabbtn");for(var i=0;i<btns.length;i++)(function(b){b.addEventListener("click",function(){ensureAudio();sfx.blip();showTab(b.getAttribute("data-tab"));});})(btns[i]);showTab("lessons");})();
 var busyCount=0;
 function busy(on){busyCount+=on?1:-1;if(busyCount<0)busyCount=0;var b=$("busybar");if(b)b.style.display=busyCount?"block":"none";}
+function busyReset(){busyCount=0;var b=$("busybar");if(b)b.style.display="none";}
+(function(){var v="نسخه پنل: "+APP_VERSION;var els=document.querySelectorAll(".app-version");for(var i=0;i<els.length;i++)els[i].textContent=v;})();
 /*VERIFY-BEGIN*/
 /* تشخیص درست نتیجه: Apps Script بعد از اجرای doPost ریدایرکت می‌دهد؛ اگر پاسخ
 گم/غیرJSON/تایم‌اوت شد، تغییر ممکن است روی سرور اعمال شده باشد. پس به‌جای
@@ -524,9 +528,10 @@ opts=opts||{};
 if(!opts.silent)busy(true);
 return new Promise(function(resolve,reject){
 var xhr,settled=false;
+var hard=setTimeout(function(){try{if(xhr)xhr.abort();}catch(e){}done(reject,{ambiguous:true,reason:"timeout"});},timeoutMs||60000);
 var slow=opts.silent?null:setTimeout(function(){var b=$("busybar");
 if(b&&!settled)b.textContent="⏳ هنوز در حال انجام… سرور گوگل گاهی کنده، صبر کن";},12000);
-function done(fn,val){if(settled)return;settled=true;if(slow)clearTimeout(slow);
+function done(fn,val){if(settled)return;settled=true;clearTimeout(hard);if(slow)clearTimeout(slow);
 if(!opts.silent){var b=$("busybar");if(b)b.textContent="⏳ در حال انجام… چند ثانیه صبر کن";
 busy(false);}fn(val);}
 try{xhr=new XMLHttpRequest();}catch(e){done(reject,{ambiguous:true,reason:"xhr"});return;}
@@ -564,7 +569,7 @@ function verifyWithRefetch(p,before,attempt){
 var waits=[600,1800];
 return delayMs(waits[attempt]||9000).then(function(){
 var b=$("busybar");if(b)b.textContent="🔎 پاسخ سرور گم شد؛ دارم بررسی می‌کنم انجام شده یا نه…";
-return checkPost(p,8000);
+return checkPost(p,4000,true);
 }).then(function(d){
 if(d&&d.ok&&verifyApplied(p,before,d))return d;
 if(attempt<1)return verifyWithRefetch(p,before,attempt+1);
@@ -586,7 +591,7 @@ return delayMs(2000).then(function(){return rawPost(payload,60000);});
 if(!payload.clientId)
 payload.clientId="c"+Date.now().toString(36)+Math.floor(Math.random()*1e9).toString(36);
 var before=snapshotState();
-optimisticApply(payload);renderAll();
+/* بدون نمایش خوش‌بینانه: تا سرور تأیید نکند، وضعیت صفحه عوض نمی‌شود */
 /* پاسخ POST ذخیره تو مرورگر گاهی دیر می‌رسد/گم می‌شود ولی تغییر روی سرور
 ثبت شده؛ همزمان وضعیت را می‌خوانیم و به‌محض تأیید ثبت، تمام می‌کنیم. */
 var settled=false,mainXhr=null;
@@ -594,13 +599,13 @@ return new Promise(function(resolve,reject){
 var deadlineTimer=null;
 function abortMain(){if(mainXhr){try{mainXhr.abort();}catch(e){}mainXhr=null;}}
 function finish(fn,val){if(settled)return;settled=true;
-if(deadlineTimer)clearTimeout(deadlineTimer);fn(val);abortMain();}
+if(deadlineTimer)clearTimeout(deadlineTimer);busyReset();fn(val);abortMain();}
 /* هرگز بدون تأیید سرور «انجام شد» نمی‌گوییم: یا پاسخ خود ذخیره می‌رسد،
 یا بررسی سبک ثبت‌شدن روی سرور را نشان می‌دهد. اگر تا سقف زمانی هیچ‌کدام
 نشد، وضعیت قبلی برمی‌گردد و خطا نشان داده می‌شود، نه موفقیت الکی. */
 deadlineTimer=setTimeout(function(){
 if(settled)return;
-checkPost(payload,6000,true).then(function(d){
+checkPost(payload,2500,true).then(function(d){
 if(settled)return;
 if(d&&d.ok&&verifyApplied(payload,before,d)){recovered(d);return;}
 restoreState(before);finish(reject,{ambiguous:true,reason:"unverified"});
@@ -608,14 +613,14 @@ restoreState(before);finish(reject,{ambiguous:true,reason:"unverified"});
 if(settled)return;
 restoreState(before);finish(reject,{ambiguous:true,reason:"unverified"});
 });
-},20000);
+},9500);
 function recovered(d){d._recovered=true;showToast("انجام شد ✅");finish(resolve,d);}
-var pollDeadline=Date.now()+20000;
+var pollDeadline=Date.now()+9500;
 function poll(attempt){
 if(settled||Date.now()>pollDeadline)return;
 delayMs(attempt===0?1500:2500).then(function(){
 if(settled||Date.now()>pollDeadline)return null;
-return checkPost(payload,6000,true);
+return checkPost(payload,3500,true);
 }).then(function(d){
 if(settled)return;
 if(d&&d.ok&&verifyApplied(payload,before,d))recovered(d);
@@ -623,10 +628,10 @@ else poll(attempt+1);
 },function(){if(!settled)poll(attempt+1);});
 }
 poll(0);
-rawPost(payload,25000,{onXhr:function(x){mainXhr=x;}}).then(function(d){
+rawPost(payload,9000,{onXhr:function(x){mainXhr=x;}}).then(function(d){
 if(settled)return;
 if(d&&d.error==="busy"){
-delayMs(2000).then(function(){return rawPost(payload,25000,{onXhr:function(x){mainXhr=x;}});}).then(function(d2){
+delayMs(2000).then(function(){return rawPost(payload,9000,{onXhr:function(x){mainXhr=x;}});}).then(function(d2){
 if(settled)return;
 if(d2&&d2.ok===false){restoreState(before);}
 finish(resolve,d2);
@@ -844,9 +849,10 @@ var title=$("exam-title").value.trim(), date=$("exam-date").value.trim();
 if(!title){ showErr("exam-err","عنوان آزمون رو بنویس."); return; }
 hideErr("exam-err"); markExamDraft();
 var btn=$("exam-save"); btn.disabled=true; btn.textContent="⏳ در حال ذخیره…";
+var btnTimer=setTimeout(function(){btn.disabled=false;btn.textContent="💾 ذخیره عنوان/تاریخ";busyReset();},12000);
 post({action:"adminSaveExam",key:teacherKey,subjectId:sub.id,examId:ex.id,title:title,date:date})
 .then(function(d){
-btn.disabled=false; btn.textContent="💾 ذخیره عنوان/تاریخ";
+clearTimeout(btnTimer);btn.disabled=false; btn.textContent="💾 ذخیره عنوان/تاریخ";
 if(d&&d.ok){
 applyData(d,true);
 var nowSub=curSubject(), nowEx=curExam();
@@ -862,7 +868,7 @@ else showErr("exam-err","ذخیره تأیید نشد 😕 نوشته‌ت نگ�
 }
 } else showErr("exam-err","ذخیره نشد 😕 نوشته‌ت نگه داشته شد، دوباره بزن.");
 })
-.catch(function(){btn.disabled=false;btn.textContent="💾 ذخیره عنوان/تاریخ";
+.catch(function(){clearTimeout(btnTimer);btn.disabled=false;btn.textContent="💾 ذخیره عنوان/تاریخ";
 showErr("exam-err","سرور جواب نداد 😕 نوشته‌ت نگه داشته شد، اینترنت رو چک کن و دوباره بزن");});
 });
 $("exam-add").addEventListener("click",function(){
