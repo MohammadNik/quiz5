@@ -6,7 +6,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <script>
-var APP_VERSION = "20261214210000";
+var APP_VERSION = "20261214220000";
 (function(){try{
 if(location.search&&window.history&&history.replaceState)history.replaceState(null,'',location.pathname);
 var xhr=new XMLHttpRequest();
@@ -15,10 +15,15 @@ xhr.onreadystatechange=function(){
 if(xhr.readyState!==4)return;
 if(xhr.status<200||xhr.status>=300)return;
 var m=xhr.responseText.match(/APP_VERSION\s*=\s*["']([^"']+)["']/);
-if(!m||m[1]===APP_VERSION)return;
+if(!m||!(m[1]>APP_VERSION))return;
 var key='app-reloaded:'+location.pathname+':'+m[1];
 try{
-if(window.sessionStorage&&!sessionStorage.getItem(key)){sessionStorage.setItem(key,'1');location.reload();}
+var seen=false;
+try{seen=!!localStorage.getItem(key);}catch(e1){}
+if(!seen&&window.sessionStorage)seen=!!sessionStorage.getItem(key);
+if(!seen){try{localStorage.setItem(key,'1');}catch(e2){}
+try{sessionStorage.setItem(key,'1');}catch(e3){}
+location.reload();}
 }catch(e){}
 };
 xhr.send(null);
@@ -718,29 +723,64 @@ sel.appendChild(o);
 });
 if(value) sel.value=value;
 }
+var examDraftDirty=false, examDraftKey="";
+function examDraftId(){var sub=curSubject(),ex=curExam();return (sub?sub.id:"")+"|"+(ex?ex.id:"");}
+function markExamDraft(){examDraftDirty=true;examDraftKey=examDraftId();
+try{sessionStorage.setItem("quiz5_exam_draft",JSON.stringify({k:examDraftKey,t:$("exam-title").value,d:$("exam-date").value}));}catch(e){}}
+function clearExamDraft(){examDraftDirty=false;examDraftKey="";
+try{sessionStorage.removeItem("quiz5_exam_draft");}catch(e){}}
 function renderExams(){
 var sub=curSubject();
 $("exams-title").textContent="🗓️ آزمون‌های "+(sub?sub.name:"این درس");
 fillSelect($("exam-select"),sub?sub.exams:[],currentExamId);
 var ex=curExam();
+var draft=null;
+try{draft=JSON.parse(sessionStorage.getItem("quiz5_exam_draft")||"null");}catch(e){}
+if(draft&&draft.k===examDraftId()&&(draft.t!==(ex?ex.title||"":"")||draft.d!==(ex?ex.date||"":""))){
+examDraftDirty=true;examDraftKey=draft.k;
+if(document.activeElement!==$("exam-title"))$("exam-title").value=draft.t||"";
+if(document.activeElement!==$("exam-date"))$("exam-date").value=draft.d||"";
+}else{
+if(!examDraftDirty||examDraftKey!==examDraftId()){
 if(document.activeElement!==$("exam-title")) $("exam-title").value=ex?ex.title||"":"";
 if(document.activeElement!==$("exam-date")) $("exam-date").value=ex?ex.date||"":"";
+}}
 $("exam-lock").textContent=ex?(ex.locked?"باز کن 🔓":"قفل کن 🔒"):"🔒 قفل کن";
 $("exam-lock-state").textContent=ex?(ex.locked?"🔒 این آزمون الان قفل شده و دانش‌آموز نمی‌تونه بده.":"✅ این آزمون الان بازه."):"این درس هنوز آزمونی نداره؛ پایین آزمون جدید بساز 👇";
 $("results-title").textContent="📊 نتیجه بچه‌ها — "+targetText();
 }
+$("exam-title").addEventListener("input",markExamDraft);
+$("exam-date").addEventListener("input",markExamDraft);
 $("exam-select").addEventListener("change",function(){
-currentExamId=this.value; currentQuestionId=""; parsedImport=null;
+currentExamId=this.value; currentQuestionId=""; parsedImport=null; clearExamDraft();
 sfx.blip(); renderAll();
 });
 $("exam-save").addEventListener("click",function(){
-var ex=curExam(); if(!ex){ showErr("exam-err","اول یه آزمون انتخاب کن."); return; }
-var title=$("exam-title").value.trim();
+var sub=curSubject(), ex=curExam(); if(!sub||!ex){ showErr("exam-err","اول یه آزمون انتخاب کن."); return; }
+var title=$("exam-title").value.trim(), date=$("exam-date").value.trim();
 if(!title){ showErr("exam-err","عنوان آزمون رو بنویس."); return; }
-hideErr("exam-err");
-post({action:"adminSaveExam",key:teacherKey,subjectId:currentSubjectId,examId:ex.id,title:title,date:$("exam-date").value.trim()})
-.then(function(d){ if(d&&d.ok){applyData(d,true);showOk("exam-ok","ذخیره شد ✅");} else showErr("exam-err","ذخیره نشد 😕"); })
-.catch(function(){showErr("exam-err","سرور جواب نداد 😕 اینترنت رو چک کن و دوباره بزن");});
+hideErr("exam-err"); markExamDraft();
+var btn=$("exam-save"); btn.disabled=true; btn.textContent="⏳ در حال ذخیره…";
+post({action:"adminSaveExam",key:teacherKey,subjectId:sub.id,examId:ex.id,title:title,date:date})
+.then(function(d){
+btn.disabled=false; btn.textContent="💾 ذخیره عنوان/تاریخ";
+if(d&&d.ok){
+applyData(d,true);
+var nowSub=curSubject(), nowEx=curExam();
+if(nowEx&&nowEx.title===title&&(nowEx.date||"")===date){
+clearExamDraft(); renderAll();
+showOk("exam-ok","ذخیره شد ✅ «"+title+"»"+(date?" — 📅 "+date:""));
+}else{
+refreshAll().then(function(){
+var s2=curSubject(), e2=curExam();
+if(e2&&e2.title===title&&(e2.date||"")===date){clearExamDraft();renderAll();showOk("exam-ok","ذخیره شد ✅ «"+title+"»"+(date?" — 📅 "+date:""));}
+else showErr("exam-err","ذخیره تأیید نشد 😕 نوشته‌ت نگه داشته شد، دوباره ذخیره رو بزن.");
+});
+}
+} else showErr("exam-err","ذخیره نشد 😕 نوشته‌ت نگه داشته شد، دوباره بزن.");
+})
+.catch(function(){btn.disabled=false;btn.textContent="💾 ذخیره عنوان/تاریخ";
+showErr("exam-err","سرور جواب نداد 😕 نوشته‌ت نگه داشته شد، اینترنت رو چک کن و دوباره بزن");});
 });
 $("exam-add").addEventListener("click",function(){
 var sub=curSubject(); if(!sub){ showErr("exam-err","اول یه درس انتخاب کن."); return; }
@@ -748,7 +788,7 @@ var title=$("exam-title").value.trim();
 if(!title){ showErr("exam-err","اول عنوان آزمون جدید رو بنویس."); $("exam-title").focus(); return; }
 hideErr("exam-err");
 post({action:"adminSaveExam",key:teacherKey,subjectId:sub.id,title:title,date:$("exam-date").value.trim()})
-.then(function(d){ if(d&&d.ok){currentQuestionId="";applyData(d,true);showOk("exam-ok","آزمون جدید ساخته شد 🎉 حالا سؤال بهش اضافه کن.");} else showErr("exam-err","ساخته نشد 😕"); })
+.then(function(d){ if(d&&d.ok){currentQuestionId="";clearExamDraft();applyData(d,true);showOk("exam-ok","آزمون جدید ساخته شد 🎉 حالا سؤال بهش اضافه کن.");} else showErr("exam-err","ساخته نشد 😕"); })
 .catch(function(){showErr("exam-err","سرور جواب نداد 😕 اینترنت رو چک کن و دوباره بزن");});
 });
 $("exam-delete").addEventListener("click",function(){

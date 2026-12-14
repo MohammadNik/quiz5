@@ -480,7 +480,8 @@ function doPost(e){
           subject.exams.push(exam);
         }
         saveSubjects(subjects);
-        return done_(body, subjectPayload(subject, exam), 'subject');
+        return done_(body, subjectPayload(subject, exam,
+          {examTitle:exam.title, examDate:exam.date||''}), 'subject');
       }
       if (body.action==='adminDeleteExam'){
         if (!subject || !exam) return jsonOut({ok:false,error:'bad_exam'});
