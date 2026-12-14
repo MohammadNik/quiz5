@@ -6,7 +6,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <script>
-var APP_VERSION = "20261215020000";
+var APP_VERSION = "20261215030000";
 (function(){try{
 if(location.search&&window.history&&history.replaceState)history.replaceState(null,'',location.pathname);
 var xhr=new XMLHttpRequest();
@@ -519,16 +519,18 @@ for(i=0;i<studs.length;i++)if(studs[i].code===p.code)return false;return true;}
 }catch(e){return false;}
 return false;
 }
-function rawPost(payload,timeoutMs){
-busy(true);
+function rawPost(payload,timeoutMs,opts){
+opts=opts||{};
+if(!opts.silent)busy(true);
 return new Promise(function(resolve,reject){
 var xhr,settled=false;
-var slow=setTimeout(function(){var b=$("busybar");
+var slow=opts.silent?null:setTimeout(function(){var b=$("busybar");
 if(b&&!settled)b.textContent="⏳ هنوز در حال انجام… سرور گوگل گاهی کنده، صبر کن";},12000);
-function done(fn,val){if(settled)return;settled=true;clearTimeout(slow);
-var b=$("busybar");if(b)b.textContent="⏳ در حال انجام… چند ثانیه صبر کن";
-busy(false);fn(val);}
+function done(fn,val){if(settled)return;settled=true;if(slow)clearTimeout(slow);
+if(!opts.silent){var b=$("busybar");if(b)b.textContent="⏳ در حال انجام… چند ثانیه صبر کن";
+busy(false);}fn(val);}
 try{xhr=new XMLHttpRequest();}catch(e){done(reject,{ambiguous:true,reason:"xhr"});return;}
+if(opts.onXhr)opts.onXhr(xhr);
 xhr.open("POST",BACKEND_URL,true);
 try{xhr.setRequestHeader("Content-Type","text/plain;charset=utf-8");}catch(e){}
 try{xhr.timeout=timeoutMs||60000;}catch(e){}
@@ -543,6 +545,7 @@ done(reject,{ambiguous:true,reason:"non-json",status:xhr.status});
 }else done(reject,{ambiguous:true,reason:"http",status:xhr.status});
 };
 xhr.onerror=function(){done(reject,{ambiguous:true,reason:"network"});};
+xhr.onabort=function(){done(reject,{ambiguous:true,reason:"abort"});};
 xhr.ontimeout=function(){done(reject,{ambiguous:true,reason:"timeout"});};
 try{xhr.send(JSON.stringify(payload));}
 catch(e){done(reject,{ambiguous:true,reason:"send"});}
@@ -550,12 +553,12 @@ catch(e){done(reject,{ambiguous:true,reason:"send"});}
 }
 var SUBJECT_SCOPED={adminSaveSubject:1,adminDeleteSubject:1,adminSaveExam:1,adminDeleteExam:1,
 adminToggleLock:1,setConfig:1,adminSaveQuestion:1,adminDeleteQuestion:1,adminImportQuestions:1};
-function checkPost(p,timeoutMs){
+function checkPost(p,timeoutMs,silent){
 /* تأیید ذخیره با بررسی سبک (فقط اسکلت درس‌ها)؛ adminData کل داده‌ها را می‌فرستد و روی گوشی کند است */
-if(SUBJECT_SCOPED[p.action])return rawPost({action:"adminCheck",key:teacherKey},timeoutMs||8000);
+if(SUBJECT_SCOPED[p.action])return rawPost({action:"adminCheck",key:teacherKey},timeoutMs||8000,{silent:!!silent});
 return rawPost({action:"adminData",key:teacherKey,
 subjectId:(p.subjectId&&String(p.subjectId).indexOf("tmp-")!==0)?p.subjectId:currentSubjectId,
-examId:(p.examId&&String(p.examId).indexOf("tmp-")!==0)?p.examId:""},timeoutMs||12000);
+examId:(p.examId&&String(p.examId).indexOf("tmp-")!==0)?p.examId:""},timeoutMs||12000,{silent:!!silent});
 }
 function verifyWithRefetch(p,before,attempt){
 var waits=[600,1800];
@@ -586,30 +589,33 @@ var before=snapshotState();
 optimisticApply(payload);renderAll();
 /* پاسخ POST ذخیره تو مرورگر گاهی دیر می‌رسد/گم می‌شود ولی تغییر روی سرور
 ثبت شده؛ همزمان وضعیت را می‌خوانیم و به‌محض تأیید ثبت، تمام می‌کنیم. */
-var settled=false;
+var settled=false,mainXhr=null;
 return new Promise(function(resolve,reject){
-var hardTimer=null;
+var deadlineTimer=null;
+function abortMain(){if(mainXhr){try{mainXhr.abort();}catch(e){}mainXhr=null;}}
 function finish(fn,val){if(settled)return;settled=true;
-if(hardTimer)clearTimeout(hardTimer);fn(val);}
-/* سقف قطعی ۱۰ ثانیه برای کارهای درس/آزمون (ذخیره عنوان، باز/قفل): تغییر خوش‌بینانه
-همان لحظه دیده می‌شود و تأیید سبک معمولاً زودتر می‌رسد؛ اسپینر بیشتر از این نمی‌ماند */
-if(SUBJECT_SCOPED[payload.action])hardTimer=setTimeout(function(){
+if(deadlineTimer)clearTimeout(deadlineTimer);fn(val);abortMain();}
+/* هرگز بدون تأیید سرور «انجام شد» نمی‌گوییم: یا پاسخ خود ذخیره می‌رسد،
+یا بررسی سبک ثبت‌شدن روی سرور را نشان می‌دهد. اگر تا سقف زمانی هیچ‌کدام
+نشد، وضعیت قبلی برمی‌گردد و خطا نشان داده می‌شود، نه موفقیت الکی. */
+deadlineTimer=setTimeout(function(){
 if(settled)return;
-var cs=subjects.map(function(sub){return{id:sub.id,name:sub.name,icon:sub.icon,
-exams:(sub.exams||[]).map(function(ex){return{id:ex.id,title:ex.title,date:ex.date||"",
-locked:!!ex.locked,config:ex.config||{},qcount:(ex.questions||[]).length,
-questionIds:(ex.questions||[]).map(function(q){return q.id;})};})};});
-showToast("انجام شد ✅");
-finish(resolve,{ok:true,lightCheck:true,_optimistic:true,checkSubjects:cs,
-subjectId:payload.subjectId||currentSubjectId,examId:payload.examId||currentExamId});
-},10000);
+checkPost(payload,6000,true).then(function(d){
+if(settled)return;
+if(d&&d.ok&&verifyApplied(payload,before,d)){recovered(d);return;}
+restoreState(before);finish(reject,{ambiguous:true,reason:"unverified"});
+},function(){
+if(settled)return;
+restoreState(before);finish(reject,{ambiguous:true,reason:"unverified"});
+});
+},20000);
 function recovered(d){d._recovered=true;showToast("انجام شد ✅");finish(resolve,d);}
-var pollDeadline=Date.now()+10000;
+var pollDeadline=Date.now()+20000;
 function poll(attempt){
 if(settled||Date.now()>pollDeadline)return;
-delayMs(attempt===0?1200:2000).then(function(){
+delayMs(attempt===0?1500:2500).then(function(){
 if(settled||Date.now()>pollDeadline)return null;
-return checkPost(payload,6000);
+return checkPost(payload,6000,true);
 }).then(function(d){
 if(settled)return;
 if(d&&d.ok&&verifyApplied(payload,before,d))recovered(d);
@@ -617,10 +623,10 @@ else poll(attempt+1);
 },function(){if(!settled)poll(attempt+1);});
 }
 poll(0);
-rawPost(payload,12000).then(function(d){
+rawPost(payload,25000,{onXhr:function(x){mainXhr=x;}}).then(function(d){
 if(settled)return;
 if(d&&d.error==="busy"){
-delayMs(2000).then(function(){return rawPost(payload,12000);}).then(function(d2){
+delayMs(2000).then(function(){return rawPost(payload,25000,{onXhr:function(x){mainXhr=x;}});}).then(function(d2){
 if(settled)return;
 if(d2&&d2.ok===false){restoreState(before);}
 finish(resolve,d2);
@@ -878,8 +884,9 @@ post({action:"adminDeleteExam",key:teacherKey,subjectId:sub.id,examId:ex.id})
 $("exam-lock").addEventListener("click",function(){
 var ex=curExam(), sub=curSubject(); if(!ex||!sub){ showErr("exam-err","اول یه آزمون انتخاب کن."); return; }
 hideErr("exam-err");
-post({action:"adminToggleLock",key:teacherKey,subjectId:sub.id,examId:ex.id,locked:!ex.locked})
-.then(function(d){ if(d&&d.ok){applyData(d,true);showOk("exam-ok",ex.locked?"آزمون باز شد 🔓":"آزمون قفل شد 🔒");} else showErr("exam-err","نشد 😕"); })
+var wasLocked=!!ex.locked;
+post({action:"adminToggleLock",key:teacherKey,subjectId:sub.id,examId:ex.id,locked:!wasLocked})
+.then(function(d){ if(d&&d.ok){applyData(d,true);showOk("exam-ok",wasLocked?"آزمون باز شد 🔓":"آزمون قفل شد 🔒");} else showErr("exam-err","نشد 😕"); })
 .catch(function(){showErr("exam-err","سرور جواب نداد 😕 اینترنت رو چک کن و دوباره بزن");});
 });
 function renderSubjects(){
