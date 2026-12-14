@@ -6,7 +6,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <script>
-var APP_VERSION = "20261215000000";
+var APP_VERSION = "20261215010000";
 (function(){try{
 if(location.search&&window.history&&history.replaceState)history.replaceState(null,'',location.pathname);
 var xhr=new XMLHttpRequest();
@@ -546,12 +546,12 @@ catch(e){done(reject,{ambiguous:true,reason:"send"});}
 });
 }
 function verifyWithRefetch(p,before,attempt){
-var waits=[1500,5000];
+var waits=[800,2500];
 return delayMs(waits[attempt]||9000).then(function(){
 var b=$("busybar");if(b)b.textContent="🔎 پاسخ سرور گم شد؛ دارم بررسی می‌کنم انجام شده یا نه…";
 return rawPost({action:"adminData",key:teacherKey,
 subjectId:(p.subjectId&&String(p.subjectId).indexOf("tmp-")!==0)?p.subjectId:currentSubjectId,
-examId:(p.examId&&String(p.examId).indexOf("tmp-")!==0)?p.examId:""},45000);
+examId:(p.examId&&String(p.examId).indexOf("tmp-")!==0)?p.examId:""},15000);
 }).then(function(d){
 if(d&&d.ok&&verifyApplied(p,before,d))return d;
 if(attempt<1)return verifyWithRefetch(p,before,attempt+1);
@@ -574,19 +574,48 @@ if(!payload.clientId)
 payload.clientId="c"+Date.now().toString(36)+Math.floor(Math.random()*1e9).toString(36);
 var before=snapshotState();
 optimisticApply(payload);renderAll();
-return rawPost(payload,60000).then(function(d){
-if(d&&d.error==="busy")return delayMs(3000).then(function(){return rawPost(payload,60000);}).then(function(d2){
+/* پاسخ POST ذخیره تو مرورگر گاهی دیر می‌رسد/گم می‌شود ولی تغییر روی سرور
+ثبت شده؛ همزمان وضعیت را می‌خوانیم و به‌محض تأیید ثبت، تمام می‌کنیم. */
+var settled=false;
+return new Promise(function(resolve,reject){
+function finish(fn,val){if(settled)return;settled=true;fn(val);}
+function recovered(d){d._recovered=true;showToast("انجام شد ✅");finish(resolve,d);}
+function poll(attempt){
+if(settled||attempt>4)return;
+delayMs(attempt===0?3500:3000).then(function(){
+if(settled)return null;
+return rawPost({action:"adminData",key:teacherKey,
+subjectId:(payload.subjectId&&String(payload.subjectId).indexOf("tmp-")!==0)?payload.subjectId:currentSubjectId,
+examId:(payload.examId&&String(payload.examId).indexOf("tmp-")!==0)?payload.examId:""},12000);
+}).then(function(d){
+if(settled)return;
+if(d&&d.ok&&verifyApplied(payload,before,d))recovered(d);
+else poll(attempt+1);
+},function(){if(!settled)poll(attempt+1);});
+}
+poll(0);
+rawPost(payload,20000).then(function(d){
+if(settled)return;
+if(d&&d.error==="busy"){
+delayMs(2000).then(function(){return rawPost(payload,20000);}).then(function(d2){
+if(settled)return;
 if(d2&&d2.ok===false){restoreState(before);}
-return d2;},function(err2){
-return verifyWithRefetch(payload,before,0).then(function(d3){
-if(d3){d3._recovered=true;showToast("انجام شد ✅");return d3;}
-restoreState(before);throw err2;});});
-if(d&&d.ok===false){restoreState(before);return d;}
-return d;
+finish(resolve,d2);
+},function(err2){
+verifyWithRefetch(payload,before,0).then(function(d3){
+if(settled)return;
+if(d3)recovered(d3);else{restoreState(before);finish(reject,err2);}});
+});
+return;
+}
+if(d&&d.ok===false){restoreState(before);finish(resolve,d);return;}
+finish(resolve,d);
 },function(err){
-return verifyWithRefetch(payload,before,0).then(function(d){
-if(d){d._recovered=true;showToast("انجام شد ✅");return d;}
-restoreState(before);throw err;
+if(settled)return;
+verifyWithRefetch(payload,before,0).then(function(d){
+if(settled)return;
+if(d)recovered(d);else{restoreState(before);finish(reject,err);}
+});
 });
 });
 }
