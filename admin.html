@@ -6,7 +6,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <script>
-var APP_VERSION = "20261214180000";
+var APP_VERSION = "20261214200000";
 (function(){try{
 if(location.search&&window.history&&history.replaceState)history.replaceState(null,'',location.pathname);
 var xhr=new XMLHttpRequest();
@@ -653,7 +653,7 @@ if(d&&d.ok) applyData(d,true); else showErr("results-err","بارگذاری نش
 }
 function login(){
 ensureAudio(); sfx.blip();
-teacherKey=$("key-input").value.trim();
+teacherKey=faDigitsToEn($("key-input").value.trim()).replace(/[\s\u200c]/g,"");
 if(!teacherKey){ showErr("login-err","کلید رو وارد کن."); return; }
 $("login-btn").disabled=true; $("login-btn").textContent="⏳ صبر کن…";
 post({action:"adminData",key:teacherKey}).then(function(d){
@@ -867,7 +867,7 @@ post({action:"adminDeleteQuestion",key:teacherKey,subjectId:cs.id,examId:ex.id,q
 .catch(function(){showErr("q-err","سرور جواب نداد 😕 اینترنت رو چک کن و دوباره بزن");});
 });
 // ---- وارد کردن دسته‌ای ----
-function faDigitsToEn(s){ return String(s).replace(/[۰-۹]/g,function(d){return "۰۱۲۳۴۵۶۷۸۹".indexOf(d);}).replace(/[٠-٩]/g,function(d){return "٠١٢٣٤٥٦٧٨٩".indexOf(d);}); }
+function faDigitsToEn(s){ return String(s==null?"":s).replace(/[۰-۹]/g,function(d){return "۰۱۲۳۴۵۶۷۸۹".indexOf(d);}).replace(/[٠-٩]/g,function(d){return "٠١٢٣٤٥٦٧٨٩".indexOf(d);}).replace(/[\s\u200c]/g,""); }
 function parseImport(text){
 var lines=String(text||"").replace(/\r/g,"").split("\n");
 var questions=[], errors=[], cur=null;
@@ -1117,6 +1117,12 @@ if(hist.length) return hist;
 if(st&&st.finished) return [{correct:st.correct,wrong:st.wrong,finishedAt:st.finishedAt}];
 return [];
 }
+function bestCorrect(st){
+var list=attemptList(st),best=null;
+for(var i=0;i<list.length;i++) if(typeof list[i].correct==="number"&&(best===null||list[i].correct>best)) best=list[i].correct;
+if(best===null&&st&&typeof st.correct==="number") best=st.correct;
+return best;
+}
 function attemptsHtml(st,exam){
 var list=attemptList(st);
 var multiple=list.length>1 || (exam&&exam.config&&exam.config.maxAttempts!==1&&list.length>=1);
@@ -1131,7 +1137,7 @@ function cellHtml(s,sub,exam){
 var st=(s.results&&s.results[sub.id+"|"+exam.id])||{};
 var html;
 if(st.finished)
-html='<span class="badge done">✅ '+fa(st.correct)+" درست از "+fa((exam.questions||[]).length)+"</span>"+
+html='<span class="badge done">✅ '+(attemptList(st).length>1?"بالاترین نمره: ":"")+fa(bestCorrect(st))+" درست از "+fa((exam.questions||[]).length)+"</span>"+
 (st.finishedAt?'<span class="hist">📅 '+esc(fmtDate(st.finishedAt))+"</span>":"")+
 attemptsHtml(st,exam);
 else if(st.answered>0) html='<span class="badge doing">▶️ '+fa(st.answered)+" از "+fa((exam.questions||[]).length)+"</span>";
@@ -1191,7 +1197,7 @@ renderDetail(d);
 function renderDetail(d){
 $("detail-title").textContent="👀 جواب‌های "+d.name+" — "+d.subject;
 var sum=(d.subject||"")+" — "+(d.examTitle||"")+(d.examDate?" (📅 "+d.examDate+")":"");
-if(d.finished) sum+=" — ✅ "+fa(d.correct)+" درست از "+fa(d.total||(d.questions||[]).length)+
+if(d.finished) sum+=" — ✅ "+(attemptList(d).length>1?"بالاترین نمره: ":"")+fa(bestCorrect(d))+" درست از "+fa(d.total||(d.questions||[]).length)+
 "، ❌ "+fa(d.wrong)+" غلط"+(d.finishedAt?" — 📅 تاریخ نمره: "+fmtDate(d.finishedAt):"");
 else sum+=" — هنوز تموم نشده";
 var dlist=attemptList(d);
