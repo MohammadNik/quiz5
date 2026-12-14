@@ -366,7 +366,7 @@ function legacyExams(subjects, code, name, forAdmin){
 }
 // بررسی سبک تأیید ذخیره: فقط اسکلت درس‌ها/آزمون‌ها، بدون سؤال/دانش‌آموز/تاریخچه/آموزش
 function adminCheckPayload(subjects){
-  var out = { ok:true, lightCheck:true, checkSubjects:[] };
+  var out = { ok:true, lightCheck:true, backendVersion:BACKEND_VERSION, checkSubjects:[] };
   for (var i=0;i<subjects.length;i++){
     var sub = subjects[i], cs = { id:sub.id, name:sub.name, icon:sub.icon||'📚', exams:[] };
     for (var j=0;j<(sub.exams||[]).length;j++){
@@ -439,7 +439,7 @@ function appendHistory(rec){
 }
 
 function normDigits_(s){s=String(s==null?'':s);var out='';for(var i=0;i<s.length;i++){var c=s.charCodeAt(i);if(c>=48&&c<=57)out+=s.charAt(i);else if(c>=0x6F0&&c<=0x6F9)out+=String(c-0x6F0);else if(c>=0x660&&c<=0x669)out+=String(c-0x660);else if(c>=0xFF10&&c<=0xFF19)out+=String(c-0xFF10);else if(c>=0x966&&c<=0x96F)out+=String(c-0x966);else if(c>=0x9E6&&c<=0x9EF)out+=String(c-0x9E6);}return out;}
-var BACKEND_VERSION = '20261215020000';
+var BACKEND_VERSION = '20261215070000';
 function doPost(e){
   var body;
   try { body = JSON.parse(e.postData.contents); }
@@ -806,8 +806,22 @@ function doPost(e){
     return jsonOut({ok:false,error:String(err)});
   } finally { if (lock) lock.releaseLock(); }
 }
+function jsonpOut_(callback, obj){
+  var cb = String(callback||'');
+  // فقط نام تابع معتبر؛ جلوی تزریق کد از پارامتر callback گرفته می‌شود
+  if (!/^[A-Za-z_$][A-Za-z0-9_$]*(\.[A-Za-z_$][A-Za-z0-9_$]*)*$/.test(cb)) return jsonOut(obj);
+  return ContentService.createTextOutput(cb+'('+JSON.stringify(obj)+');')
+    .setMimeType(ContentService.MimeType.JAVASCRIPT);
+}
 function doGet(e){
   try{
+  // تأیید ذخیره با JSONP: پاسخ POST در مرورگر به‌خاطر ریدایرکت/CORS خوانده نمی‌شود،
+  // ولی اسکریپت‌تگ GET از همان دامنه گوگل بدون CORS اجرا می‌شود.
+  if (e.parameter.action==='adminCheck'){
+    if (normDigits_(e.parameter.key)!==TEACHER_KEY)
+      return jsonpOut_(e.parameter.callback, {ok:false,error:'forbidden'});
+    return jsonpOut_(e.parameter.callback, adminCheckPayload(getSubjects()));
+  }
   if (e.parameter.action==='results' && normDigits_(e.parameter.key)===TEACHER_KEY){
     propPreload_();
     var subjects = getSubjects(), teach = getTeach();

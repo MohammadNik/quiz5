@@ -6,7 +6,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <script>
-var APP_VERSION = "20261215060000";
+var APP_VERSION = "20261215070000";
 (function(){try{
 if(location.search&&window.history&&history.replaceState)history.replaceState(null,'',location.pathname);
 var xhr=new XMLHttpRequest();
@@ -558,9 +558,34 @@ catch(e){done(reject,{ambiguous:true,reason:"send"});}
 }
 var SUBJECT_SCOPED={adminSaveSubject:1,adminDeleteSubject:1,adminSaveExam:1,adminDeleteExam:1,
 adminToggleLock:1,setConfig:1,adminSaveQuestion:1,adminDeleteQuestion:1,adminImportQuestions:1};
+var jsonpSeq=0;
+function jsonpCheck(timeoutMs){
+/* پاسخ POST گوگل در مرورگر به‌خاطر ریدایرکت/CORS خوانده نمی‌شود؛
+adminCheck را با اسکریپت‌تگ (JSONP) می‌خوانیم که CORS ندارد. */
+return new Promise(function(resolve,reject){
+var name="__quizCheck"+(++jsonpSeq)+"_"+Math.floor(Math.random()*1e9).toString(36);
+var script=document.createElement("script"),settled=false;
+var hard=setTimeout(function(){done(reject,{ambiguous:true,reason:"jsonp-timeout"});},timeoutMs||8000);
+function done(fn,val){if(settled)return;settled=true;clearTimeout(hard);
+try{delete window[name];}catch(e){window[name]=undefined;}
+if(script.parentNode)script.parentNode.removeChild(script);fn(val);}
+window[name]=function(d){done(resolve,d);};
+script.onerror=function(){done(reject,{ambiguous:true,reason:"jsonp-network"});};
+script.src=BACKEND_URL+"?action=adminCheck&key="+encodeURIComponent(teacherKey)+
+"&callback="+encodeURIComponent(name)+"&_="+Date.now();
+(document.head||document.documentElement).appendChild(script);
+});
+}
 function checkPost(p,timeoutMs,silent){
 /* تأیید ذخیره با بررسی سبک (فقط اسکلت درس‌ها)؛ adminData کل داده‌ها را می‌فرستد و روی گوشی کند است */
-if(SUBJECT_SCOPED[p.action])return rawPost({action:"adminCheck",key:teacherKey},timeoutMs||8000,{silent:!!silent});
+if(SUBJECT_SCOPED[p.action]){
+var total=timeoutMs||8000,start=Date.now();
+return jsonpCheck(Math.min(total,8000)).then(function(d){return d;},function(){
+var remain=total-(Date.now()-start);
+if(remain<1000)throw {ambiguous:true,reason:"jsonp-failed"};
+return rawPost({action:"adminCheck",key:teacherKey},remain,{silent:!!silent});
+});
+}
 return rawPost({action:"adminData",key:teacherKey,
 subjectId:(p.subjectId&&String(p.subjectId).indexOf("tmp-")!==0)?p.subjectId:currentSubjectId,
 examId:(p.examId&&String(p.examId).indexOf("tmp-")!==0)?p.examId:""},timeoutMs||12000,{silent:!!silent});
