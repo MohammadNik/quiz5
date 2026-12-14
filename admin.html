@@ -6,7 +6,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <script>
-var APP_VERSION = "20261213143000";
+var APP_VERSION = "20261214160000";
 (function(){try{
   if(location.search&&window.history&&history.replaceState)history.replaceState(null,'',location.pathname);
   var xhr=new XMLHttpRequest();
@@ -169,6 +169,10 @@ textarea.finput{line-height:2;resize:vertical}
 .subject.selected{outline:4px solid #7c3aed;outline-offset:2px}
 .selected-row{background:#ede9fe}
 .template{background:#1e1b4b;color:#e0e7ff;border-radius:16px;padding:16px;line-height:2;font-family:inherit;font-weight:700;white-space:pre-wrap;text-align:right;margin-bottom:10px}
+.tabbar{position:sticky;top:8px;z-index:50;display:flex;gap:6px;flex-wrap:wrap;justify-content:center;background:rgba(20,16,50,.92);padding:10px;border-radius:18px;margin-bottom:14px;box-shadow:0 8px 30px rgba(0,0,0,.35)}
+.tabbtn{border:0;cursor:pointer;font-family:inherit;font-weight:800;font-size:15px;padding:11px 14px;border-radius:999px;background:rgba(255,255,255,.12);color:#fff}
+.tabbtn.active{background:linear-gradient(135deg,#7c3aed,#db2777)}
+.busybar{display:none;text-align:center;font-weight:800;color:#fde68a;margin:8px 0}
 </style>
 </head>
 <body>
@@ -186,26 +190,18 @@ textarea.finput{line-height:2;resize:vertical}
   </div>
 
   <div class="hidden" id="screen-admin">
-    <div class="card">
-      <h2>🗓️ آزمون‌ها</h2>
-      <p class="sub" style="text-align:right;margin-bottom:14px">هر آزمون عنوان و تاریخ خودش رو داره. دانش‌آموز اول روی آزمون می‌زنه، بعد درس رو انتخاب می‌کنه.</p>
-      <label class="flabel">آزمون انتخاب‌شده</label>
-      <select id="exam-select" class="finput"></select>
-      <div class="frow">
-        <div><label class="flabel">عنوان آزمون</label><input type="text" id="exam-title" placeholder="مثلاً آزمون فصل ۱ تا ۳"></div>
-        <div><label class="flabel">تاریخ آزمون</label><input type="text" id="exam-date" placeholder="مثلاً ۱۴۰۵/۰۹/۲۵"></div>
-      </div>
-      <div class="btnrow">
-        <button class="mbtn edit" id="exam-save">💾 ذخیره عنوان/تاریخ</button>
-        <button class="mbtn add" id="exam-add">➕ آزمون جدید</button>
-        <button class="mbtn del" id="exam-delete">🗑️ حذف آزمون</button>
-      </div>
-      <div class="okmsg" id="exam-ok"></div><div class="err" id="exam-err"></div>
+    <div class="tabbar" id="tabbar">
+      <button class="tabbtn active" data-tab="lessons">📚 درس‌ها و آزمون‌ها</button>
+      <button class="tabbtn" data-tab="questions">❓ سؤال‌ها</button>
+      <button class="tabbtn" data-tab="students">👦 دانش‌آموزها</button>
+      <button class="tabbtn" data-tab="grades">📊 نمره‌ها</button>
+      <button class="tabbtn" data-tab="teach">🎬 آموزش</button>
+      <button class="tabbtn" data-tab="settings">⚙️ تنظیمات</button>
     </div>
-
-    <div class="card">
-      <h2>📚 درس‌ها و سؤال‌های این آزمون</h2>
-      <p class="sub" style="text-align:right;margin-bottom:14px">درس اضافه/حذف/ویرایش کن، قفلش کن، سؤال‌هاش رو خودت بچین.</p>
+    <div class="busybar" id="busybar">⏳ در حال انجام… چند ثانیه صبر کن</div>
+    <div class="card tabpane" data-pane="lessons">
+      <h2>📚 درس‌ها</h2>
+      <p class="sub" style="text-align:right;margin-bottom:14px">درس‌ها مستقیم روی صفحه اصلی دانش‌آموز میان. روی هر درس بزن تا آزمون‌هاش رو مدیریت کنی؛ درس جدید هم از اینجا یا از صفحه اصلی (با کلید معلم) اضافه می‌شه.</p>
       <div class="subjects" id="subjects"></div>
       <div class="frow" style="margin-top:16px">
         <div><label class="flabel">نام درس جدید/ویرایش</label><input type="text" id="subject-name" placeholder="مثلاً ریاضی"></div>
@@ -217,8 +213,27 @@ textarea.finput{line-height:2;resize:vertical}
         <button class="mbtn del" id="subject-delete">🗑️ حذف درس انتخاب‌شده</button>
       </div>
       <div class="okmsg" id="subject-ok"></div><div class="err" id="subject-err"></div>
+    </div>
 
-      <h2 style="margin-top:28px" id="questions-title">❓ سؤال‌ها</h2>
+    <div class="card tabpane" data-pane="lessons">
+      <h2 id="exams-title">🗓️ آزمون‌های این درس</h2>
+      <p class="sub" style="text-align:right;margin-bottom:14px">هر آزمون عنوان و تاریخ خودش رو داره. دانش‌آموز اول روی درس می‌زنه، بعد آزمون رو انتخاب می‌کنه.</p>
+      <label class="flabel">آزمون انتخاب‌شده</label>
+      <select id="exam-select" class="finput"></select>
+      <div class="frow">
+        <div><label class="flabel">عنوان آزمون</label><input type="text" id="exam-title" placeholder="مثلاً آزمون فصل ۱ تا ۳"></div>
+        <div><label class="flabel">تاریخ آزمون</label><input type="text" id="exam-date" placeholder="مثلاً ۱۴۰۵/۰۹/۲۵"></div>
+      </div>
+      <div class="btnrow">
+        <button class="mbtn edit" id="exam-save">💾 ذخیره عنوان/تاریخ</button>
+        <button class="mbtn add" id="exam-add">➕ آزمون جدید برای این درس</button>
+        <button class="mbtn del" id="exam-delete">🗑️ حذف آزمون</button>
+        <button class="mbtn edit" id="exam-lock">🔒 قفل کن</button>
+      </div>
+      <div class="summary" id="exam-lock-state" style="text-align:right"></div>
+      <div class="okmsg" id="exam-ok"></div><div class="err" id="exam-err"></div>
+
+      </div><div class="card tabpane" data-pane="questions"><h2 id="questions-title">❓ سؤال‌ها</h2>
       <div class="mlist" id="questions-list"></div>
       <div class="answers-box" style="text-align:right">
         <div class="ttl">✏️ سؤال جدید / ویرایش سؤال</div>
@@ -260,8 +275,8 @@ textarea.finput{line-height:2;resize:vertical}
         <div class="btnrow"><button class="mbtn edit" id="template-copy">📋 کپی قالب</button></div>
         <p class="desc">قالب‌های دیگه هم قبول می‌شه: گزینه‌ها با ۱) ۲) ۳) ۴) یا 1. 2. 3. 4. — جواب با حرف (الف/ب/ج/د)، عدد (۱ تا ۴) یا متن کامل گزینه — یا جلوی گزینه درست ستاره بذار: ب) تهران *</p>
         <div class="frow">
-          <div><label class="flabel">آزمون مقصد</label><select id="import-exam" class="finput"></select></div>
           <div><label class="flabel">درس مقصد</label><select id="import-subject" class="finput"></select></div>
+          <div><label class="flabel">آزمون مقصد</label><select id="import-exam" class="finput"></select></div>
         </div>
         <textarea id="import-text" class="finput" rows="10" placeholder="سؤال‌ها رو اینجا بچسبون…"></textarea>
         <div class="btnrow">
@@ -273,11 +288,11 @@ textarea.finput{line-height:2;resize:vertical}
       </div>
     </div>
 
-    <div class="card">
-      <h2>⚙️ تنظیمات این آزمون</h2>
+    <div class="card tabpane" data-pane="settings">
+      <h2>⚙️ تنظیمات آزمون انتخاب‌شده</h2>
       <div class="answers-box" id="attempts-box">
         <div class="ttl">🔁 تعداد دفعات آزمون</div>
-        <div class="desc">هر دانش‌آموز هر درس رو چند بار می‌تونه بده؟ اکانت‌های تست همیشه نامحدودن.</div>
+        <div class="desc">هر دانش‌آموز این آزمون رو چند بار می‌تونه بده؟ اکانت‌های تست همیشه نامحدودن.</div>
         <div class="optrow" id="attempts-row">
           <label><input type="radio" name="maxAttempts" value="1">یک بار</label>
           <label><input type="radio" name="maxAttempts" value="2">دو بار</label>
@@ -304,7 +319,39 @@ textarea.finput{line-height:2;resize:vertical}
       <div class="okmsg" id="config-ok"></div><div class="err" id="config-err"></div>
     </div>
 
-    <div class="card">
+    <div class="card tabpane" data-pane="teach">
+      <h2>🎬 آموزش: دسته‌ها و فیلم‌ها</h2>
+      <p class="sub" style="text-align:right;margin-bottom:14px">دسته آموزشی بساز و فیلم آپارات زیرش بذار؛ فیلم تو خود سایت پخش می‌شه. همین کار از صفحه اصلی دانش‌آموز هم با کلید معلم ممکنه. آموزش فقط روی صفحه اصلی دیده می‌شه.</p>
+      <label class="flabel">دسته انتخاب‌شده</label>
+      <select id="teach-cat-select" class="finput"></select>
+      <div class="frow">
+        <div><label class="flabel">نام دسته جدید/ویرایش</label><input type="text" id="teach-cat-name" placeholder="مثلاً علوم"></div>
+        <div><label class="flabel">شکلک دسته</label><input type="text" id="teach-cat-icon" placeholder="🎬" maxlength="4"></div>
+      </div>
+      <div class="btnrow">
+        <button class="mbtn add" id="teach-cat-add">➕ دسته جدید</button>
+        <button class="mbtn edit" id="teach-cat-save">💾 ویرایش دسته انتخاب‌شده</button>
+        <button class="mbtn del" id="teach-cat-delete">🗑️ حذف دسته</button>
+      </div>
+      <h2 style="margin-top:24px" id="teach-videos-title">🎥 فیلم‌های این دسته</h2>
+      <div class="mlist" id="teach-videos-list"></div>
+      <div class="answers-box" style="text-align:right">
+        <div class="ttl">🎬 فیلم جدید / ویرایش فیلم</div>
+        <label class="flabel">عنوان فیلم</label>
+        <input type="text" id="teach-video-title" placeholder="مثلاً آموزش کسرها">
+        <label class="flabel">لینک آپارات</label>
+        <input type="text" id="teach-video-link" placeholder="https://www.aparat.com/v/..." style="direction:ltr">
+        <label class="flabel">دسته فیلم</label>
+        <select id="teach-video-cat" class="finput"></select>
+        <div class="btnrow">
+          <button class="mbtn add" id="teach-video-add">➕ فیلم جدید</button>
+          <button class="mbtn edit" id="teach-video-save">💾 ذخیره فیلم انتخاب‌شده</button>
+        </div>
+      </div>
+      <div class="okmsg" id="teach-ok"></div><div class="err" id="teach-err"></div>
+    </div>
+
+    <div class="card tabpane" data-pane="grades">
       <div class="headrow">
         <h2 id="results-title">📊 نتیجه بچه‌ها</h2>
         <button class="btn small" id="share-btn">👀 نمایش برای دانش‌آموزان</button>
@@ -318,7 +365,7 @@ textarea.finput{line-height:2;resize:vertical}
       <div class="err" id="results-err"></div>
     </div>
 
-    <div class="card">
+    <div class="card tabpane" data-pane="grades">
       <div class="headrow">
         <h2>🗂️ تاریخچه همیشگی نمره‌ها</h2>
         <button class="btn small" id="history-csv">⬇️ خروجی اکسل (CSV)</button>
@@ -329,7 +376,7 @@ textarea.finput{line-height:2;resize:vertical}
       <div class="tablewrap"><table id="history-table"></table></div>
     </div>
 
-    <div class="card">
+    <div class="card tabpane" data-pane="students">
       <h2>👥 مدیریت دانش‌آموزان</h2>
       <p class="sub" style="text-align:right;margin-bottom:14px">اسم دانش‌آموز جدید رو بنویس و اضافه کن؛ کد ورودش خودکار ساخته می‌شه. همین کد برای همه آزمون‌ها کار می‌کنه.</p>
       <div class="addrow">
@@ -414,8 +461,9 @@ textarea.finput{line-height:2;resize:vertical}
 </script>
 <script>
 var BACKEND_URL = "https://script.google.com/macros/s/AKfycbxug65Oyjrh-tPJhn_vG8vAvrNcCLSrIZmk5wS7PqCTMGj3qvVPe3CmtzLusCQcJIRk0Q/exec";
-var teacherKey = "", exams = [], students = [], history = [];
-var currentExamId = "", currentSubjectId = "", currentQuestionId = "";
+var teacherKey = "", subjects = [], teach = { categories: [] }, videos = [], students = [], history = [];
+var currentSubjectId = "", currentExamId = "", currentQuestionId = "";
+var currentTeachCatId = "", currentTeachVideoId = "";
 var parsedImport = null;
 function fa(n){ return String(n).replace(/[0-9]/g,function(d){return "۰۱۲۳۴۵۶۷۸۹"[d];}); }
 function $(id){ return document.getElementById(id); }
@@ -433,18 +481,28 @@ document.addEventListener("touchstart",ensureAudio,false);
 document.addEventListener("mousedown",ensureAudio,false);
 $("mute-btn").textContent = muted ? "🔇" : "🔊";
 $("mute-btn").addEventListener("click",function(){ ensureAudio(); muted=!muted; $("mute-btn").textContent=muted?"🔇":"🔊"; try{localStorage.setItem("quiz5_muted",muted?"1":"0");}catch(e){} if(!muted)sfx.blip(); });
+function showTab(name){
+  var btns=document.querySelectorAll(".tabbtn"), panes=document.querySelectorAll(".tabpane"), i;
+  for(i=0;i<btns.length;i++) btns[i].className="tabbtn"+(btns[i].getAttribute("data-tab")===name?" active":"");
+  for(i=0;i<panes.length;i++) panes[i].style.display=panes[i].getAttribute("data-pane")===name?"":"none";
+  try{window.scrollTo(0,0);}catch(e){}
+}
+(function(){var btns=document.querySelectorAll(".tabbtn");for(var i=0;i<btns.length;i++)(function(b){b.addEventListener("click",function(){ensureAudio();sfx.blip();showTab(b.getAttribute("data-tab"));});})(btns[i]);showTab("lessons");})();
+var busyCount=0;
+function busy(on){busyCount+=on?1:-1;if(busyCount<0)busyCount=0;var b=$("busybar");if(b)b.style.display=busyCount?"block":"none";}
 function post(payload){
+  busy(true);
   return new Promise(function(resolve,reject){
     var xhr; try{ xhr=new XMLHttpRequest(); }catch(e){ reject(e); return; }
     xhr.open("POST",BACKEND_URL,true);
     try{ xhr.setRequestHeader("Content-Type","text/plain;charset=utf-8"); }catch(e){}
-    try{ xhr.timeout=45000; }catch(e){}
+    try{ xhr.timeout=90000; }catch(e){}
     xhr.onreadystatechange=function(){
       if(xhr.readyState!==4) return;
-      if(xhr.status>=200&&xhr.status<300){ try{resolve(JSON.parse(xhr.responseText));}catch(e){reject(e);} }
+      busy(false); if(xhr.status>=200&&xhr.status<300){ try{resolve(JSON.parse(xhr.responseText));}catch(e){reject(e);} }
       else reject(new Error("http "+xhr.status));
     };
-    xhr.onerror=function(){reject(new Error("network"));};
+    xhr.onerror=function(){busy(false);reject(new Error("network"));};
     xhr.ontimeout=function(){reject(new Error("timeout"));};
     xhr.send(JSON.stringify(payload));
   });
@@ -452,28 +510,58 @@ function post(payload){
 function showErr(id,msg){ var e=$(id); e.textContent=msg; e.style.display="block"; ensureAudio(); sfx.error(); }
 function hideErr(id){ $(id).style.display="none"; }
 function showOk(id,msg){ var e=$(id); e.textContent=msg; e.style.display="block"; ensureAudio(); sfx.success(); setTimeout(function(){e.style.display="none";},4000); }
-function curExam(){ for(var i=0;i<exams.length;i++) if(exams[i].id===currentExamId) return exams[i]; return exams[0]||null; }
-function curSubject(){ var ex=curExam(); if(!ex) return null; for(var i=0;i<ex.subjects.length;i++) if(ex.subjects[i].id===currentSubjectId) return ex.subjects[i]; return ex.subjects[0]||null; }
+function curSubject(){ for(var i=0;i<subjects.length;i++) if(subjects[i].id===currentSubjectId) return subjects[i]; return subjects[0]||null; }
+function curExam(){ var sub=curSubject(); if(!sub) return null; for(var i=0;i<sub.exams.length;i++) if(sub.exams[i].id===currentExamId) return sub.exams[i]; return sub.exams[0]||null; }
+function teachCats(){ return (teach && teach.categories) || []; }
+function curTeachCat(){ var cats=teachCats(); for(var i=0;i<cats.length;i++) if(cats[i].id===currentTeachCatId) return cats[i]; return cats[0]||null; }
 function isTest(s){ return /^تست(\s|$)/.test(String(s.name||"").trim()); }
 var ORDINALS=["بار اول","بار دوم","بار سوم","بار چهارم","بار پنجم","بار ششم","بار هفتم","بار هشتم","بار نهم","بار دهم"];
 function fmtDate(iso){
   if(!iso) return "";
-  try{ var d=new Date(iso); return fa(d.getFullYear())+"/"+fa(d.getMonth()+1)+"/"+fa(d.getDate())+" "+fa(d.getHours())+":"+fa(("0"+d.getMinutes()).slice(-2)); }catch(e){ return iso; }
+  var d=new Date(iso);
+  if(isNaN(d.getTime())) return iso;
+  var j=toJalali(d.getFullYear(), d.getMonth()+1, d.getDate());
+  return fa(j[0])+"/"+fa(j[1])+"/"+fa(j[2])+" "+fa(d.getHours())+":"+fa(("0"+d.getMinutes()).slice(-2));
+}
+function fmtDateOnly(iso){
+  if(!iso) return "";
+  var d=new Date(iso);
+  if(isNaN(d.getTime())) return iso;
+  var j=toJalali(d.getFullYear(), d.getMonth()+1, d.getDate());
+  return fa(j[0])+"/"+fa(j[1])+"/"+fa(j[2]);
+}
+function toJalali(gy,gm,gd){
+  var gdm=[0,31,59,90,120,151,181,212,243,273,304,334];
+  var jy=(gy<=1600)?0:979; gy-=(gy<=1600)?621:1600;
+  var gy2=(gm>2)?(gy+1):gy;
+  var days=(365*gy)+(Math.floor((gy2+3)/4))-(Math.floor((gy2+99)/100))+(Math.floor((gy2+399)/400))-80+gd+gdm[gm-1];
+  jy+=33*Math.floor(days/12053); days%=12053;
+  jy+=4*Math.floor(days/1461); days%=1461;
+  if(days>365){ jy+=Math.floor((days-1)/365); days=(days-1)%365; }
+  var jm=(days<186)?1+Math.floor(days/31):7+Math.floor((days-186)/30);
+  var jd=1+((days<186)?(days%31):((days-186)%30));
+  return [jy,jm,jd];
 }
 
 function applyData(data, keepSubject){
-  if(data.exams) exams=data.exams;
-  if(data.examId) currentExamId=data.examId;
-  if(!curExam() && exams.length) currentExamId=exams[0].id;
+  if(data.subjects) subjects=data.subjects;
+  if(data.teach) teach=data.teach;
+  if(data.videos) videos=data.videos;
   if(data.subjectId) currentSubjectId=data.subjectId;
+  var sub=curSubject();
+  if(sub) currentSubjectId=sub.id;
+  if(data.examId) currentExamId=data.examId;
   var ex=curExam();
-  if(ex && (!keepSubject || !curSubject())) currentSubjectId = ex.subjects.length?ex.subjects[0].id:"";
+  if(ex) currentExamId=ex.id; else currentExamId="";
+  if(data.categoryId) currentTeachCatId=data.categoryId;
+  var cat=curTeachCat();
+  if(cat) currentTeachCatId=cat.id;
   if(data.students) students=data.students;
   if(data.history) history=data.history;
   renderAll();
 }
 function refreshAll(){
-  return post({action:"adminData",key:teacherKey,examId:currentExamId}).then(function(d){
+  return post({action:"adminData",key:teacherKey,subjectId:currentSubjectId,examId:currentExamId}).then(function(d){
     if(d&&d.ok) applyData(d,true); else showErr("results-err","بارگذاری نشد 😕 دوباره تلاش کن.");
   }).catch(function(){ showErr("results-err","اتصال به سرور برقرار نشد 😕"); });
 }
@@ -500,75 +588,84 @@ $("key-input").addEventListener("keydown",function(e){ if(e.key==="Enter"||e.key
 $("refresh-btn").addEventListener("click",function(){ sfx.blip(); refreshAll(); });
 
 function renderAll(){
-  renderExams(); renderSubjects(); renderQuestions(); renderSettings();
-  renderStudents(); renderHistory(); renderManage(); renderImportTargets();
+  renderSubjects(); renderExams(); renderQuestions(); renderSettings();
+  renderTeach(); renderStudents(); renderHistory(); renderManage(); renderImportTargets();
 }
 function fillSelect(sel, items, value){
   sel.innerHTML="";
   items.forEach(function(it){
     var o=document.createElement("option"); o.value=it.id;
-    o.textContent=it.title!==undefined ? (it.title+(it.date?" — 📅 "+it.date:"")) : it.name;
+    o.textContent=it.label!==undefined ? it.label :
+      (it.title!==undefined ? (it.title+(it.date?" — 📅 "+it.date:"")) : it.name);
     sel.appendChild(o);
   });
   if(value) sel.value=value;
 }
 function renderExams(){
-  fillSelect($("exam-select"),exams,currentExamId);
-  var ex=curExam(); if(!ex) return;
-  if(document.activeElement!==$("exam-title")) $("exam-title").value=ex.title||"";
-  if(document.activeElement!==$("exam-date")) $("exam-date").value=ex.date||"";
-  $("results-title").textContent="📊 نتیجه بچه‌ها — "+ex.title+(ex.date?" (📅 "+ex.date+")":"");
+  var sub=curSubject();
+  $("exams-title").textContent="🗓️ آزمون‌های "+(sub?sub.name:"این درس");
+  fillSelect($("exam-select"),sub?sub.exams:[],currentExamId);
+  var ex=curExam();
+  if(document.activeElement!==$("exam-title")) $("exam-title").value=ex?ex.title||"":"";
+  if(document.activeElement!==$("exam-date")) $("exam-date").value=ex?ex.date||"":"";
+  $("exam-lock").textContent=ex?(ex.locked?"باز کن 🔓":"قفل کن 🔒"):"🔒 قفل کن";
+  $("exam-lock-state").textContent=ex?(ex.locked?"🔒 این آزمون الان قفل شده و دانش‌آموز نمی‌تونه بده.":"✅ این آزمون الان بازه."):"این درس هنوز آزمونی نداره؛ پایین آزمون جدید بساز 👇";
+  $("results-title").textContent="📊 نتیجه بچه‌ها — "+(sub?sub.name:"");
 }
 $("exam-select").addEventListener("change",function(){
   currentExamId=this.value; currentQuestionId="";
-  var ex=curExam(); currentSubjectId=ex&&ex.subjects.length?ex.subjects[0].id:"";
-  sfx.blip(); refreshAll();
+  sfx.blip(); renderExams(); renderQuestions(); renderSettings(); refreshAll();
 });
 $("exam-save").addEventListener("click",function(){
+  var ex=curExam(); if(!ex){ showErr("exam-err","اول یه آزمون انتخاب کن."); return; }
   var title=$("exam-title").value.trim();
   if(!title){ showErr("exam-err","عنوان آزمون رو بنویس."); return; }
   hideErr("exam-err");
-  post({action:"adminSaveExam",key:teacherKey,examId:currentExamId,title:title,date:$("exam-date").value.trim()})
+  post({action:"adminSaveExam",key:teacherKey,subjectId:currentSubjectId,examId:ex.id,title:title,date:$("exam-date").value.trim()})
     .then(function(d){ if(d&&d.ok){applyData(d,true);showOk("exam-ok","ذخیره شد ✅");} else showErr("exam-err","ذخیره نشد 😕"); })
-    .catch(function(){showErr("exam-err","اتصال برقرار نشد 😕");});
+    .catch(function(){showErr("exam-err","سرور جواب نداد 😕 اینترنت رو چک کن و دوباره بزن");});
 });
 $("exam-add").addEventListener("click",function(){
+  var sub=curSubject(); if(!sub){ showErr("exam-err","اول یه درس انتخاب کن."); return; }
   var title=$("exam-title").value.trim();
   if(!title){ showErr("exam-err","اول عنوان آزمون جدید رو بنویس."); $("exam-title").focus(); return; }
   hideErr("exam-err");
-  post({action:"adminSaveExam",key:teacherKey,title:title,date:$("exam-date").value.trim()})
-    .then(function(d){ if(d&&d.ok){currentQuestionId="";applyData(d,false);showOk("exam-ok","آزمون جدید ساخته شد 🎉 حالا درس و سؤال بهش اضافه کن.");} else showErr("exam-err","ساخته نشد 😕"); })
-    .catch(function(){showErr("exam-err","اتصال برقرار نشد 😕");});
+  post({action:"adminSaveExam",key:teacherKey,subjectId:sub.id,title:title,date:$("exam-date").value.trim()})
+    .then(function(d){ if(d&&d.ok){currentQuestionId="";applyData(d,true);showOk("exam-ok","آزمون جدید ساخته شد 🎉 حالا سؤال بهش اضافه کن.");} else showErr("exam-err","ساخته نشد 😕"); })
+    .catch(function(){showErr("exam-err","سرور جواب نداد 😕 اینترنت رو چک کن و دوباره بزن");});
 });
 $("exam-delete").addEventListener("click",function(){
-  var ex=curExam(); if(!ex) return;
-  if(!confirm("آزمون «"+ex.title+"» حذف بشه؟ نمره‌های ثبت‌شده تو تاریخچه می‌مونن.")) return;
-  post({action:"adminDeleteExam",key:teacherKey,examId:ex.id})
-    .then(function(d){ if(d&&d.ok){currentQuestionId="";applyData(d,false);showOk("exam-ok","حذف شد 🗑️");} else showErr("exam-err","حذف نشد؛ شاید تنها آزمون باشه."); })
-    .catch(function(){showErr("exam-err","اتصال برقرار نشد 😕");});
+  var ex=curExam(), sub=curSubject(); if(!ex||!sub) return;
+  if(!confirm("آزمون «"+ex.title+"» از درس «"+sub.name+"» حذف بشه؟ نمره‌های ثبت‌شده تو تاریخچه می‌مونن.")) return;
+  post({action:"adminDeleteExam",key:teacherKey,subjectId:sub.id,examId:ex.id})
+    .then(function(d){ if(d&&d.ok){currentQuestionId="";applyData(d,true);showOk("exam-ok","حذف شد 🗑️");} else showErr("exam-err","حذف نشد 😕"); })
+    .catch(function(){showErr("exam-err","سرور جواب نداد 😕 اینترنت رو چک کن و دوباره بزن");});
+});
+$("exam-lock").addEventListener("click",function(){
+  var ex=curExam(), sub=curSubject(); if(!ex||!sub){ showErr("exam-err","اول یه آزمون انتخاب کن."); return; }
+  hideErr("exam-err");
+  post({action:"adminToggleLock",key:teacherKey,subjectId:sub.id,examId:ex.id,locked:!ex.locked})
+    .then(function(d){ if(d&&d.ok){applyData(d,true);showOk("exam-ok",ex.locked?"آزمون باز شد 🔓":"آزمون قفل شد 🔒");} else showErr("exam-err","نشد 😕"); })
+    .catch(function(){showErr("exam-err","سرور جواب نداد 😕 اینترنت رو چک کن و دوباره بزن");});
 });
 
 function renderSubjects(){
-  var ex=curExam(), box=$("subjects"); box.innerHTML="";
-  if(!ex) return;
-  if(!ex.subjects.length){ box.innerHTML='<p class="summary">هنوز درسی نداره؛ پایین درس جدید اضافه کن 👇</p>'; return; }
-  ex.subjects.forEach(function(s){
+  var box=$("subjects"); box.innerHTML="";
+  if(!subjects.length){ box.innerHTML='<p class="summary">هنوز درسی نیست؛ پایین درس جدید اضافه کن 👇</p>'; return; }
+  subjects.forEach(function(s){
     var d=document.createElement("div");
-    d.className="subject "+(s.locked?"locked":"open")+(s.id===currentSubjectId?" selected":"");
+    var qtotal=0; (s.exams||[]).forEach(function(ex){ qtotal+=(ex.questions||[]).length; });
+    d.className="subject open"+(s.id===currentSubjectId?" selected":"");
     d.innerHTML='<div class="icon">'+esc(s.icon||"📚")+'</div><div class="name"></div>'+
-      '<div class="state">'+(s.locked?"🔒 قفل شده":"✅ بازه")+" — "+fa((s.questions||[]).length)+" سؤال</div>";
+      '<div class="state">'+fa((s.exams||[]).length)+" آزمون — "+fa(qtotal)+" سؤال</div>";
     d.childNodes[1].textContent=s.name;
-    var pick=document.createElement("button"); pick.className="toggle"; pick.textContent=s.id===currentSubjectId?"✔ انتخاب شده":"انتخاب درس";
-    pick.addEventListener("click",function(){ currentSubjectId=s.id; currentQuestionId=""; sfx.blip(); renderSubjects(); renderQuestions(); renderImportTargets(); });
-    var lock=document.createElement("button"); lock.className="toggle"; lock.style.marginTop="8px";
-    lock.textContent=s.locked?"باز کن 🔓":"قفل کن 🔒";
-    lock.addEventListener("click",function(){
-      lock.disabled=true;
-      post({action:"adminToggleLock",key:teacherKey,examId:ex.id,subjectId:s.id,locked:!s.locked})
-        .then(function(d){ if(d&&d.ok){exams=d.exams;renderSubjects();sfx.success();} else {lock.disabled=false;showErr("subject-err","نشد 😕");} })
-        .catch(function(){lock.disabled=false;showErr("subject-err","اتصال برقرار نشد 😕");});
+    var pick=document.createElement("button"); pick.className="toggle";
+    pick.textContent=s.id===currentSubjectId?"✔ انتخاب شده":"انتخاب درس";
+    pick.addEventListener("click",function(){
+      currentSubjectId=s.id; currentExamId=s.exams.length?s.exams[0].id:""; currentQuestionId="";
+      sfx.blip(); renderAll();
     });
-    d.appendChild(pick); d.appendChild(document.createElement("br")); d.appendChild(lock);
+    d.appendChild(pick);
     box.appendChild(d);
   });
   var cs=curSubject();
@@ -578,33 +675,35 @@ $("subject-add").addEventListener("click",function(){
   var name=$("subject-name").value.trim();
   if(!name){ showErr("subject-err","نام درس رو بنویس."); return; }
   hideErr("subject-err");
-  post({action:"adminSaveSubject",key:teacherKey,examId:currentExamId,name:name,icon:$("subject-icon").value.trim()||"📚"})
-    .then(function(d){ if(d&&d.ok){applyData(d,true);showOk("subject-ok","درس اضافه شد 🎉");} else showErr("subject-err","اضافه نشد 😕"); })
-    .catch(function(){showErr("subject-err","اتصال برقرار نشد 😕");});
+  post({action:"adminSaveSubject",key:teacherKey,name:name,icon:$("subject-icon").value.trim()||"📚"})
+    .then(function(d){ if(d&&d.ok){currentQuestionId="";applyData(d,true);showOk("subject-ok","درس اضافه شد 🎉 حالا براش آزمون بساز.");}
+      else showErr("subject-err",d&&d.error==="duplicate_subject"?"این درس از قبل هست!":"اضافه نشد 😕"); })
+    .catch(function(){showErr("subject-err","سرور جواب نداد 😕 اینترنت رو چک کن و دوباره بزن");});
 });
 $("subject-save").addEventListener("click",function(){
   var cs=curSubject(); if(!cs){ showErr("subject-err","اول یه درس انتخاب کن."); return; }
   var name=$("subject-name").value.trim();
   if(!name){ showErr("subject-err","نام درس رو بنویس."); return; }
   hideErr("subject-err");
-  post({action:"adminSaveSubject",key:teacherKey,examId:currentExamId,subjectId:cs.id,name:name,icon:$("subject-icon").value.trim()||"📚"})
-    .then(function(d){ if(d&&d.ok){applyData(d,true);showOk("subject-ok","ذخیره شد ✅");} else showErr("subject-err","ذخیره نشد 😕"); })
-    .catch(function(){showErr("subject-err","اتصال برقرار نشد 😕");});
+  post({action:"adminSaveSubject",key:teacherKey,subjectId:cs.id,name:name,icon:$("subject-icon").value.trim()||"📚"})
+    .then(function(d){ if(d&&d.ok){applyData(d,true);showOk("subject-ok","ذخیره شد ✅");}
+      else showErr("subject-err",d&&d.error==="duplicate_subject"?"این درس از قبل هست!":"ذخیره نشد 😕"); })
+    .catch(function(){showErr("subject-err","سرور جواب نداد 😕 اینترنت رو چک کن و دوباره بزن");});
 });
 $("subject-delete").addEventListener("click",function(){
   var cs=curSubject(); if(!cs){ showErr("subject-err","اول یه درس انتخاب کن."); return; }
-  if(!confirm("درس «"+cs.name+"» و سؤال‌هاش حذف بشن؟ نمره‌های تاریخچه می‌مونن.")) return;
-  post({action:"adminDeleteSubject",key:teacherKey,examId:currentExamId,subjectId:cs.id})
+  if(!confirm("درس «"+cs.name+"» و همه آزمون‌ها و سؤال‌هاش حذف بشن؟ نمره‌های تاریخچه می‌مونن.")) return;
+  post({action:"adminDeleteSubject",key:teacherKey,subjectId:cs.id})
     .then(function(d){ if(d&&d.ok){currentQuestionId="";applyData(d,false);showOk("subject-ok","حذف شد 🗑️");} else showErr("subject-err","حذف نشد 😕"); })
-    .catch(function(){showErr("subject-err","اتصال برقرار نشد 😕");});
+    .catch(function(){showErr("subject-err","سرور جواب نداد 😕 اینترنت رو چک کن و دوباره بزن");});
 });
 
 function renderQuestions(){
-  var cs=curSubject(), box=$("questions-list"); box.innerHTML="";
-  $("questions-title").textContent="❓ سؤال‌های "+(cs?cs.name:"")+(cs?" ("+fa(cs.questions.length)+" سؤال)":"");
-  if(!cs){ box.innerHTML='<p class="summary">اول درس انتخاب کن.</p>'; return; }
-  if(!cs.questions.length){ box.innerHTML='<p class="summary">هنوز سؤالی نداره؛ پایین سؤال اضافه کن یا دسته‌ای وارد کن 👇</p>'; return; }
-  cs.questions.forEach(function(q,i){
+  var cs=curSubject(), ex=curExam(), box=$("questions-list"); box.innerHTML="";
+  $("questions-title").textContent="❓ سؤال‌های "+(ex?ex.title:"")+(ex?" ("+fa(ex.questions.length)+" سؤال)":"");
+  if(!cs||!ex){ box.innerHTML='<p class="summary">اول درس و آزمون انتخاب کن.</p>'; return; }
+  if(!ex.questions.length){ box.innerHTML='<p class="summary">هنوز سؤالی نداره؛ پایین سؤال اضافه کن یا دسته‌ای وارد کن 👇</p>'; return; }
+  ex.questions.forEach(function(q,i){
     var row=document.createElement("div"); row.className="mrow"+(q.id===currentQuestionId?" selected-row":"");
     var nm=document.createElement("span"); nm.className="mname";
     nm.textContent=fa(i+1)+". "+q.q+"  ← جواب: "+["الف","ب","ج","د","هـ","و"][q.answer];
@@ -613,9 +712,9 @@ function renderQuestions(){
     var del=document.createElement("button"); del.className="mbtn del"; del.textContent="🗑️ حذف";
     del.addEventListener("click",function(){
       if(!confirm("این سؤال حذف بشه؟")) return;
-      post({action:"adminDeleteQuestion",key:teacherKey,examId:currentExamId,subjectId:cs.id,questionId:q.id})
+      post({action:"adminDeleteQuestion",key:teacherKey,subjectId:cs.id,examId:curExam().id,questionId:q.id})
         .then(function(d){ if(d&&d.ok){if(currentQuestionId===q.id)currentQuestionId="";applyData(d,true);showOk("q-ok","حذف شد 🗑️");} else showErr("q-err","حذف نشد 😕"); })
-        .catch(function(){showErr("q-err","اتصال برقرار نشد 😕");});
+        .catch(function(){showErr("q-err","سرور جواب نداد 😕 اینترنت رو چک کن و دوباره بزن");});
     });
     row.appendChild(nm); row.appendChild(ed); row.appendChild(del);
     box.appendChild(row);
@@ -635,23 +734,23 @@ function readQuestionForm(){
     answer:parseInt($("q-answer").value,10) };
 }
 function saveQuestion(isNew){
-  var cs=curSubject(); if(!cs){ showErr("q-err","اول درس انتخاب کن."); return; }
+  var cs=curSubject(), ex=curExam(); if(!cs||!ex){ showErr("q-err","اول درس و آزمون انتخاب کن."); return; }
   var q=readQuestionForm(); if(isNew) delete q.id;
   if(!q.q||q.options.some(function(o){return !o;})){ showErr("q-err","متن سؤال و هر چهار گزینه رو کامل بنویس."); return; }
   hideErr("q-err");
-  post({action:"adminSaveQuestion",key:teacherKey,examId:currentExamId,subjectId:cs.id,question:q})
+  post({action:"adminSaveQuestion",key:teacherKey,subjectId:cs.id,examId:ex.id,question:q})
     .then(function(d){ if(d&&d.ok){applyData(d,true);showOk("q-ok",isNew?"سؤال اضافه شد 🎉":"ذخیره شد ✅");} else showErr("q-err","ذخیره نشد 😕"); })
-    .catch(function(){showErr("q-err","اتصال برقرار نشد 😕");});
+    .catch(function(){showErr("q-err","سرور جواب نداد 😕 اینترنت رو چک کن و دوباره بزن");});
 }
 $("q-add").addEventListener("click",function(){ saveQuestion(true); });
 $("q-save").addEventListener("click",function(){ saveQuestion(!currentQuestionId); });
 $("q-delete").addEventListener("click",function(){
-  var cs=curSubject();
-  if(!cs||!currentQuestionId){ showErr("q-err","اول از لیست یه سؤال رو ویرایش بزن تا انتخاب بشه."); return; }
+  var cs=curSubject(), ex=curExam();
+  if(!cs||!ex||!currentQuestionId){ showErr("q-err","اول از لیست یه سؤال رو ویرایش بزن تا انتخاب بشه."); return; }
   if(!confirm("سؤال انتخاب‌شده حذف بشه؟")) return;
-  post({action:"adminDeleteQuestion",key:teacherKey,examId:currentExamId,subjectId:cs.id,questionId:currentQuestionId})
+  post({action:"adminDeleteQuestion",key:teacherKey,subjectId:cs.id,examId:ex.id,questionId:currentQuestionId})
     .then(function(d){ if(d&&d.ok){currentQuestionId="";applyData(d,true);showOk("q-ok","حذف شد 🗑️");} else showErr("q-err","حذف نشد 😕"); })
-    .catch(function(){showErr("q-err","اتصال برقرار نشد 😕");});
+    .catch(function(){showErr("q-err","سرور جواب نداد 😕 اینترنت رو چک کن و دوباره بزن");});
 });
 
 // ---- وارد کردن دسته‌ای ----
@@ -708,13 +807,13 @@ function parseImport(text){
   function m2(l){ return null; }
 }
 function renderImportTargets(){
-  fillSelect($("import-exam"),exams,$("import-exam").value||currentExamId);
-  var ex=null;
-  for(var i=0;i<exams.length;i++) if(exams[i].id===$("import-exam").value) ex=exams[i];
-  if(!ex) ex=curExam();
-  if(ex) fillSelect($("import-subject"),ex.subjects,ex.id===currentExamId?currentSubjectId:(ex.subjects.length?ex.subjects[0].id:""));
+  fillSelect($("import-subject"),subjects,$("import-subject").value||currentSubjectId);
+  var sub=null;
+  for(var i=0;i<subjects.length;i++) if(subjects[i].id===$("import-subject").value) sub=subjects[i];
+  if(!sub) sub=curSubject();
+  if(sub) fillSelect($("import-exam"),sub.exams,sub.id===currentSubjectId?currentExamId:(sub.exams.length?sub.exams[0].id:""));
 }
-$("import-exam").addEventListener("change",renderImportTargets);
+$("import-subject").addEventListener("change",renderImportTargets);
 $("template-copy").addEventListener("click",function(){
   var t=$("import-template").textContent;
   function done(){ showOk("import-ok","قالب کپی شد 📋"); }
@@ -746,18 +845,18 @@ $("import-save-btn").addEventListener("click",function(){
   if(parsedImport.errors.length && !confirm(fa(parsedImport.errors.length)+" مشکل هست. فقط سؤال‌های سالم ثبت بشن؟")) return;
   hideErr("import-err");
   var examId=$("import-exam").value, subjectId=$("import-subject").value;
-  if(!examId||!subjectId){ showErr("import-err","آزمون و درس مقصد رو انتخاب کن."); return; }
-  post({action:"adminImportQuestions",key:teacherKey,examId:examId,subjectId:subjectId,questions:parsedImport.questions})
+  if(!examId||!subjectId){ showErr("import-err","درس و آزمون مقصد رو انتخاب کن."); return; }
+  post({action:"adminImportQuestions",key:teacherKey,subjectId:subjectId,examId:examId,questions:parsedImport.questions})
     .then(function(d){
-      if(d&&d.ok){ currentExamId=examId; applyData(d,true);
+      if(d&&d.ok){ applyData(d,true);
         showOk("import-ok",fa(d.added)+" سؤال ثبت شد 🎉");
         $("import-text").value=""; $("import-preview").innerHTML=""; parsedImport=null;
       } else showErr("import-err","ثبت نشد 😕");
-    }).catch(function(){showErr("import-err","اتصال برقرار نشد 😕");});
+    }).catch(function(){showErr("import-err","سرور جواب نداد 😕 اینترنت رو چک کن و دوباره بزن");});
 });
 
 // ---- تنظیمات ----
-function showMode(){ var ex=curExam(); return ex?(ex.config.showAnswersMode||"none"):"none"; }
+function showMode(){ var ex=curExam(); return ex&&ex.config?(ex.config.showAnswersMode||"none"):"none"; }
 function renderSettings(){
   var ex=curExam(); if(!ex) return;
   var radios=document.getElementsByName("maxAttempts");
@@ -770,9 +869,9 @@ function renderSettings(){
   renderSpecificList();
 }
 function saveConfig(patch,msg){
-  post({action:"setConfig",key:teacherKey,examId:currentExamId,config:patch})
-    .then(function(d){ if(d&&d.ok){exams=d.exams;renderSettings();showOk("config-ok",msg||"ذخیره شد ✅");} else showErr("config-err","ذخیره نشد 😕"); })
-    .catch(function(){showErr("config-err","اتصال برقرار نشد 😕");});
+  post({action:"setConfig",key:teacherKey,subjectId:currentSubjectId,examId:currentExamId,config:patch})
+    .then(function(d){ if(d&&d.ok){applyData(d,true);showOk("config-ok",msg||"ذخیره شد ✅");} else showErr("config-err","ذخیره نشد 😕"); })
+    .catch(function(){showErr("config-err","سرور جواب نداد 😕 اینترنت رو چک کن و دوباره بزن");});
 }
 Array.prototype.forEach.call(document.getElementsByName("maxAttempts"),function(r){
   r.addEventListener("change",function(){ if(r.checked) saveConfig({maxAttempts:parseInt(r.value,10)},"دفعات آزمون ذخیره شد ✅"); });
@@ -786,7 +885,7 @@ Array.prototype.forEach.call(document.getElementsByName("showMode"),function(r){
 function renderSpecificList(){
   var ex=curExam(), box=$("specific-list"); if(!box) return;
   var q=($("specific-search").value||"").trim();
-  var chosen=(ex&&ex.config.showAnswersCodes)||[];
+  var chosen=(ex&&ex.config&&ex.config.showAnswersCodes)||[];
   box.innerHTML="";
   students.filter(function(s){return !isTest(s);}).forEach(function(s){
     if(q && s.name.indexOf(q)===-1) return;
@@ -806,44 +905,153 @@ $("answers-save").addEventListener("click",function(){
   var codes=[];
   Array.prototype.forEach.call($("specific-list").querySelectorAll("input[type=checkbox]"),function(cb){ if(cb.checked) codes.push(cb.value); });
   // افراد انتخاب‌شده قبلی که تو جست‌وجو نیستن حفظ بشن
-  var ex=curExam(), prev=(ex&&ex.config.showAnswersCodes)||[];
+  var ex=curExam(), prev=(ex&&ex.config&&ex.config.showAnswersCodes)||[];
   var visible={};
   Array.prototype.forEach.call($("specific-list").querySelectorAll("input[type=checkbox]"),function(cb){ visible[cb.value]=1; });
   prev.forEach(function(c){ if(!visible[c]&&codes.indexOf(c)===-1) codes.push(c); });
   saveConfig({showAnswersMode:mode,showAnswersCodes:codes},"تنظیم جواب‌ها ذخیره شد ✅");
 });
 
+// ---- آموزش: دسته‌ها و فیلم‌ها ----
+function renderTeach(){
+  var cats=teachCats();
+  fillSelect($("teach-cat-select"),cats.map(function(c){
+    return {id:c.id,label:(c.icon||"🎬")+" "+c.name+" ("+fa((c.videos||[]).length)+" فیلم)"};
+  }),currentTeachCatId);
+  fillSelect($("teach-video-cat"),cats.map(function(c){
+    return {id:c.id,label:(c.icon||"🎬")+" "+c.name};
+  }),$("teach-video-cat").value||currentTeachCatId);
+  var cat=curTeachCat();
+  if(cat){
+    currentTeachCatId=cat.id;
+    if(document.activeElement!==$("teach-cat-name")) $("teach-cat-name").value=cat.name;
+    if(document.activeElement!==$("teach-cat-icon")) $("teach-cat-icon").value=cat.icon||"🎬";
+  }
+  $("teach-videos-title").textContent="🎥 فیلم‌های "+(cat?cat.name:"این دسته");
+  var box=$("teach-videos-list"); box.innerHTML="";
+  if(!cat){ box.innerHTML='<p class="summary">هنوز دسته‌ای نیست؛ بالا دسته جدید بساز 👆</p>'; return; }
+  if(!(cat.videos||[]).length){ box.innerHTML='<p class="summary">هنوز فیلمی نداره؛ پایین فیلم آپارات اضافه کن 👇</p>'; return; }
+  cat.videos.forEach(function(v,i){
+    var row=document.createElement("div"); row.className="mrow"+(v.id===currentTeachVideoId?" selected-row":"");
+    var nm=document.createElement("span"); nm.className="mname";
+    nm.textContent=fa(i+1)+". "+v.title+(v.kind==="mp4"?" (فیلم سایت)":" (آپارات)");
+    var ed=document.createElement("button"); ed.className="mbtn edit"; ed.textContent="✏️ ویرایش";
+    ed.addEventListener("click",function(){
+      currentTeachVideoId=v.id; sfx.blip();
+      $("teach-video-title").value=v.title||"";
+      $("teach-video-link").value=v.url||"";
+      $("teach-video-cat").value=cat.id;
+      renderTeach(); $("teach-video-title").focus();
+    });
+    var del=document.createElement("button"); del.className="mbtn del"; del.textContent="🗑️ حذف";
+    del.addEventListener("click",function(){
+      if(!confirm("فیلم «"+v.title+"» حذف بشه؟")) return;
+      post({action:"adminDeleteVideo",key:teacherKey,subjectId:currentSubjectId,examId:currentExamId,videoId:v.id})
+        .then(function(d){ if(d&&d.ok){if(currentTeachVideoId===v.id)currentTeachVideoId="";applyData(d,true);showOk("teach-ok","حذف شد 🗑️");} else showErr("teach-err","حذف نشد 😕"); })
+        .catch(function(){showErr("teach-err","سرور جواب نداد 😕 اینترنت رو چک کن و دوباره بزن");});
+    });
+    row.appendChild(nm); row.appendChild(ed); row.appendChild(del);
+    box.appendChild(row);
+  });
+}
+function teachPost(payload,okMsg){
+  payload.key=teacherKey; payload.subjectId=currentSubjectId; payload.examId=currentExamId;
+  hideErr("teach-err");
+  post(payload).then(function(d){
+    if(d&&d.ok){ if(d.videoId) currentTeachVideoId=d.videoId; applyData(d,true); showOk("teach-ok",okMsg); }
+    else showErr("teach-err",d&&d.error==="duplicate_category"?"این دسته از قبل هست!":
+      d&&d.error==="bad_aparat_link"?"لینک آپارات درست نیست؛ لینک فیلم رو چک کن.":
+      d&&d.error==="bad_category"?"اول یه دسته انتخاب/اضافه کن.":"نشد 😕");
+  }).catch(function(){ showErr("teach-err","سرور جواب نداد 😕 اینترنت رو چک کن و دوباره بزن"); });
+}
+$("teach-cat-select").addEventListener("change",function(){
+  currentTeachCatId=this.value; currentTeachVideoId=""; sfx.blip(); renderTeach();
+});
+$("teach-cat-add").addEventListener("click",function(){
+  var name=$("teach-cat-name").value.trim();
+  if(!name){ showErr("teach-err","نام دسته جدید رو بنویس."); return; }
+  teachPost({action:"adminSaveTeachCategory",name:name,icon:$("teach-cat-icon").value.trim()||"🎬"},"دسته اضافه شد 🎉");
+});
+$("teach-cat-save").addEventListener("click",function(){
+  var cat=curTeachCat(); if(!cat){ showErr("teach-err","اول یه دسته انتخاب کن."); return; }
+  var name=$("teach-cat-name").value.trim();
+  if(!name){ showErr("teach-err","نام دسته رو بنویس."); return; }
+  teachPost({action:"adminSaveTeachCategory",categoryId:cat.id,name:name,icon:$("teach-cat-icon").value.trim()||"🎬"},"دسته ذخیره شد ✅");
+});
+$("teach-cat-delete").addEventListener("click",function(){
+  var cat=curTeachCat(); if(!cat){ showErr("teach-err","اول یه دسته انتخاب کن."); return; }
+  if(!confirm("دسته «"+cat.name+"» و فیلم‌هاش حذف بشن؟")) return;
+  currentTeachVideoId="";
+  teachPost({action:"adminDeleteTeachCategory",categoryId:cat.id},"دسته حذف شد 🗑️");
+});
+function saveTeachVideo(isNew){
+  var title=$("teach-video-title").value.trim(), link=$("teach-video-link").value.trim();
+  var catId=$("teach-video-cat").value||currentTeachCatId;
+  if(!catId){ showErr("teach-err","اول یه دسته انتخاب/اضافه کن."); return; }
+  if(!title||!link){ showErr("teach-err","عنوان فیلم و لینک آپارات رو بنویس."); return; }
+  var payload={action:isNew?"adminAddVideo":"adminSaveVideo",categoryId:catId,title:title,url:link};
+  if(!isNew){
+    if(!currentTeachVideoId){ showErr("teach-err","اول از لیست یه فیلم رو ویرایش بزن."); return; }
+    payload.videoId=currentTeachVideoId;
+  }
+  teachPost(payload,isNew?"فیلم اضافه شد 🎉":"فیلم ذخیره شد ✅");
+}
+$("teach-video-add").addEventListener("click",function(){ saveTeachVideo(true); });
+$("teach-video-save").addEventListener("click",function(){ saveTeachVideo(!currentTeachVideoId); });
+
 // ---- نتیجه‌ها ----
-function historyHtml(st){
-  if(!st||!st.history||st.history.length<2) return "";
+function attemptList(st){
+  var hist=(st&&st.history)||[];
+  if(hist.length) return hist;
+  if(st&&st.finished) return [{correct:st.correct,wrong:st.wrong,finishedAt:st.finishedAt}];
+  return [];
+}
+function attemptsHtml(st,exam){
+  var list=attemptList(st);
+  var multiple=list.length>1 || (exam&&exam.config&&exam.config.maxAttempts!==1&&list.length>=1);
+  if(!multiple) return "";
   var parts=[];
-  for(var i=0;i<st.history.length;i++) parts.push((ORDINALS[i]||("بار "+fa(i+1)))+" "+fa(st.history[i].percent)+"٪");
+  for(var i=0;i<list.length;i++)
+    parts.push(fa(i+1)+"مین بار: "+fa(list[i].correct)+" درست"+
+      (list[i].finishedAt?" ("+fmtDateOnly(list[i].finishedAt)+")":""));
   return '<span class="hist">📈 '+esc(parts.join("، "))+"</span>";
 }
-function cellHtml(s,subj){
-  var st=(s.subjects&&s.subjects[subj.id])||{};
+function cellHtml(s,sub,exam){
+  var st=(s.results&&s.results[sub.id+"|"+exam.id])||{};
   var html;
-  if(st.finished) html='<span class="badge done">✅ '+fa(st.percent)+"٪</span>"+historyHtml(st);
-  else if(st.answered>0) html='<span class="badge doing">▶️ '+fa(st.answered)+" از "+fa(subj.questions.length)+"</span>";
+  if(st.finished)
+    html='<span class="badge done">✅ '+fa(st.correct)+" درست از "+fa((exam.questions||[]).length)+"</span>"+
+      (st.finishedAt?'<span class="hist">📅 '+esc(fmtDate(st.finishedAt))+"</span>":"")+
+      attemptsHtml(st,exam);
+  else if(st.answered>0) html='<span class="badge doing">▶️ '+fa(st.answered)+" از "+fa((exam.questions||[]).length)+"</span>";
   else html='<span class="badge none">— نداده</span>';
-  if(st.finished||st.answered>0) html+='<button class="detail-btn" data-code="'+esc(s.code)+'" data-subject="'+esc(subj.id)+'">دیدن جواب‌ها 👀</button>';
+  if(st.finished||st.answered>0)
+    html+='<button class="detail-btn" data-code="'+esc(s.code)+'" data-subject="'+esc(sub.id)+'" data-exam="'+esc(exam.id)+'">دیدن جواب‌ها 👀</button>';
   return html;
 }
 function buildTable(table, list, withCode){
-  var ex=curExam(); if(!ex){ table.innerHTML=""; return; }
+  var sub=curSubject(); if(!sub){ table.innerHTML=""; return; }
   var html="<thead><tr><th>نام دانش‌آموز</th>"+(withCode?"<th>کد</th>":"");
-  ex.subjects.forEach(function(s){ html+="<th>"+esc(s.icon||"📚")+" "+esc(s.name)+"</th>"; });
+  sub.exams.forEach(function(ex){
+    html+="<th>🗓️ "+esc(ex.title)+(ex.date?"<br>📅 "+esc(ex.date):"")+"</th>";
+  });
+  if(!sub.exams.length) html+="<th>آزمون</th>";
   html+="</tr></thead><tbody>";
   list.forEach(function(s){
-    var allDone=ex.subjects.length&&ex.subjects.every(function(sub){return s.subjects[sub.id]&&s.subjects[sub.id].finished;});
+    var allDone=sub.exams.length&&sub.exams.every(function(ex){
+      var st=s.results&&s.results[sub.id+"|"+ex.id]; return st&&st.finished;
+    });
     html+='<tr'+(allDone?' class="done"':"")+'><td class="name">'+esc(s.name)+"</td>"+(withCode?"<td>"+esc(s.code)+"</td>":"");
-    ex.subjects.forEach(function(sub){ html+="<td>"+cellHtml(s,sub)+"</td>"; });
+    if(!sub.exams.length) html+='<td><span class="badge none">هنوز آزمونی نیست</span></td>';
+    sub.exams.forEach(function(ex){ html+="<td>"+cellHtml(s,sub,ex)+"</td>"; });
     html+="</tr>";
   });
   html+="</tbody>";
   table.innerHTML=html;
   Array.prototype.forEach.call(table.querySelectorAll(".detail-btn"),function(b){
-    b.addEventListener("click",function(){ openDetail(b.getAttribute("data-code"),b.getAttribute("data-subject"),b); });
+    b.addEventListener("click",function(){
+      openDetail(b.getAttribute("data-code"),b.getAttribute("data-subject"),b.getAttribute("data-exam"),b);
+    });
   });
 }
 function renderStudents(){
@@ -851,29 +1059,36 @@ function renderStudents(){
   var tests=students.filter(isTest);
   buildTable($("students-table"),real,true);
   buildTable($("tests-table"),tests,true);
-  var ex=curExam();
-  if(ex){
+  var sub=curSubject();
+  if(sub){
     var done=0;
-    real.forEach(function(s){ ex.subjects.forEach(function(sub){ if(s.subjects[sub.id]&&s.subjects[sub.id].finished) done++; }); });
-    $("summary").textContent=fa(real.length)+" دانش‌آموز — "+fa(done)+" آزمون درس تموم شده از "+fa(real.length*ex.subjects.length);
+    real.forEach(function(s){ sub.exams.forEach(function(ex){
+      var st=s.results&&s.results[sub.id+"|"+ex.id]; if(st&&st.finished) done++;
+    }); });
+    $("summary").textContent=fa(real.length)+" دانش‌آموز — درس "+sub.name+" — "+
+      fa(done)+" آزمون تموم شده از "+fa(real.length*sub.exams.length);
   }
 }
-function openDetail(code,subjectId,btn){
+function openDetail(code,subjectId,examId,btn){
   if(btn) btn.disabled=true;
-  post({action:"adminDetail",key:teacherKey,examId:currentExamId,code:code,subjectId:subjectId})
+  post({action:"adminDetail",key:teacherKey,subjectId:subjectId,examId:examId,code:code})
     .then(function(d){
       if(btn) btn.disabled=false;
       if(!d||!d.ok){ showErr("results-err","جواب‌ها بارگذاری نشد 😕"); return; }
       renderDetail(d);
-    }).catch(function(){ if(btn)btn.disabled=false; showErr("results-err","اتصال برقرار نشد 😕"); });
+    }).catch(function(){ if(btn)btn.disabled=false; showErr("results-err","سرور جواب نداد 😕 اینترنت رو چک کن و دوباره بزن"); });
 }
 function renderDetail(d){
   $("detail-title").textContent="👀 جواب‌های "+d.name+" — "+d.subject;
-  var sum=(d.examTitle||"")+(d.examDate?" (📅 "+d.examDate+")":"");
-  if(d.finished) sum+=" — ✅ "+fa(d.correct)+" درست، ❌ "+fa(d.wrong)+" غلط، 📊 "+fa(d.percent)+"٪";
+  var sum=(d.subject||"")+" — "+(d.examTitle||"")+(d.examDate?" (📅 "+d.examDate+")":"");
+  if(d.finished) sum+=" — ✅ "+fa(d.correct)+" درست از "+fa(d.total||(d.questions||[]).length)+
+    "، ❌ "+fa(d.wrong)+" غلط"+(d.finishedAt?" — 📅 تاریخ نمره: "+fmtDate(d.finishedAt):"");
   else sum+=" — هنوز تموم نشده";
-  if(d.history&&d.history.length>1){
-    var parts=[]; for(var i=0;i<d.history.length;i++) parts.push((ORDINALS[i]||("بار "+fa(i+1)))+" "+fa(d.history[i].percent)+"٪");
+  var dlist=attemptList(d);
+  if(dlist.length>1){
+    var parts=[]; for(var i=0;i<dlist.length;i++)
+      parts.push(fa(i+1)+"مین بار: "+fa(dlist[i].correct)+" درست"+
+        (dlist[i].finishedAt?" ("+fmtDateOnly(dlist[i].finishedAt)+")":""));
     sum+=" — 📈 "+parts.join("، ");
   }
   $("detail-summary").textContent=sum;
@@ -905,8 +1120,8 @@ $("detail-back").addEventListener("click",function(){
 
 // ---- نمایش برای دانش‌آموزان (بدون کد) ----
 function renderShare(){
-  var ex=curExam();
-  $("share-title").textContent="🏆 نتیجه "+(ex?ex.title:"آزمون")+" — کلاس پنجم (ب)"+(ex&&ex.date?" (📅 "+ex.date+")":"");
+  var sub=curSubject();
+  $("share-title").textContent="🏆 نتیجه "+(sub?sub.name:"آزمون")+" — کلاس پنجم (ب)";
   var real=students.filter(function(s){return !isTest(s);});
   buildTable($("share-table"),real,false);
   // دکمه‌های دیدن جواب‌ها تو نمایش دانش‌آموزی نباشن
@@ -933,11 +1148,12 @@ function renderHistory(){
     return !q || h.name.indexOf(q)!==-1 || (h.examTitle||"").indexOf(q)!==-1 || (h.subject||"").indexOf(q)!==-1;
   });
   $("history-summary").textContent=fa(rows.length)+" رکورد نمره ثبت شده";
-  var html="<thead><tr><th>دانش‌آموز</th><th>آزمون</th><th>تاریخ آزمون</th><th>درس</th><th>درصد</th><th>درست/غلط</th><th>دفعه</th><th>زمان ثبت</th></tr></thead><tbody>";
+  var html="<thead><tr><th>دانش‌آموز</th><th>درس</th><th>آزمون</th><th>تاریخ آزمون</th><th>درست</th><th>غلط</th><th>دفعه</th><th>تاریخ نمره</th></tr></thead><tbody>";
   rows.forEach(function(h){
-    html+="<tr><td class=\"name\">"+esc(h.name)+"</td><td>"+esc(h.examTitle)+"</td><td>"+esc(h.examDate||"—")+
-      "</td><td>"+esc(h.subject)+"</td><td><span class=\"badge done\">"+fa(h.percent)+"٪</span></td><td>"+
-      fa(h.correct)+" / "+fa(h.wrong)+"</td><td>"+fa(h.attempt||1)+"</td><td>"+esc(fmtDate(h.finishedAt))+"</td></tr>";
+    html+="<tr><td class=\"name\">"+esc(h.name)+"</td><td>"+esc(h.subject)+"</td><td>"+esc(h.examTitle)+
+      "</td><td>"+esc(h.examDate||"—")+"</td><td><span class=\"badge done\">✅ "+fa(h.correct)+
+      (h.total?" از "+fa(h.total):"")+" درست</span></td><td>"+fa(h.wrong)+"</td><td>"+
+      fa(h.attempt||1)+"مین بار</td><td>📅 "+esc(fmtDate(h.finishedAt))+"</td></tr>";
   });
   html+="</tbody>";
   $("history-table").innerHTML=html;
@@ -966,17 +1182,17 @@ function manageRow(s){
     var name=prompt("نام جدید:",s.name);
     if(name===null) return; name=name.trim(); if(!name) return;
     ed.disabled=true;
-    post({action:"editStudent",key:teacherKey,examId:currentExamId,code:s.code,name:name})
+    post({action:"editStudent",key:teacherKey,subjectId:currentSubjectId,examId:currentExamId,code:s.code,name:name})
       .then(function(d){ ed.disabled=false; if(d&&d.ok){students=d.students;renderAll();showOk("manage-ok","ذخیره شد ✅");} else showErr("manage-err","ذخیره نشد 😕"); })
-      .catch(function(){ed.disabled=false;showErr("manage-err","اتصال برقرار نشد 😕");});
+      .catch(function(){ed.disabled=false;showErr("manage-err","سرور جواب نداد 😕 اینترنت رو چک کن و دوباره بزن");});
   });
   var del=document.createElement("button"); del.className="mbtn del"; del.textContent="🗑️ حذف";
   del.addEventListener("click",function(){
     if(!confirm("«"+s.name+"» حذف بشه؟ نمره‌هاش تو تاریخچه می‌مونه.")) return;
     del.disabled=true;
-    post({action:"deleteStudent",key:teacherKey,examId:currentExamId,code:s.code})
+    post({action:"deleteStudent",key:teacherKey,subjectId:currentSubjectId,examId:currentExamId,code:s.code})
       .then(function(d){ del.disabled=false; if(d&&d.ok){students=d.students;renderAll();showOk("manage-ok","حذف شد 🗑️");} else showErr("manage-err","حذف نشد 😕"); })
-      .catch(function(){del.disabled=false;showErr("manage-err","اتصال برقرار نشد 😕");});
+      .catch(function(){del.disabled=false;showErr("manage-err","سرور جواب نداد 😕 اینترنت رو چک کن و دوباره بزن");});
   });
   row.appendChild(nm); row.appendChild(cd); row.appendChild(ed); row.appendChild(del);
   return row;
@@ -991,13 +1207,13 @@ $("add-btn").addEventListener("click",function(){
   var name=$("new-name").value.trim();
   if(!name){ showErr("manage-err","نام دانش‌آموز رو بنویس."); return; }
   hideErr("manage-err"); $("add-btn").disabled=true;
-  post({action:"addStudent",key:teacherKey,examId:currentExamId,name:name})
+  post({action:"addStudent",key:teacherKey,subjectId:currentSubjectId,examId:currentExamId,name:name})
     .then(function(d){
       $("add-btn").disabled=false;
       if(d&&d.ok){ students=d.students; $("new-name").value=""; renderAll();
         showOk("manage-ok","اضافه شد 🎉 کد "+d.name+": "+d.code); }
       else showErr("manage-err","اضافه نشد 😕");
-    }).catch(function(){$("add-btn").disabled=false;showErr("manage-err","اتصال برقرار نشد 😕");});
+    }).catch(function(){$("add-btn").disabled=false;showErr("manage-err","سرور جواب نداد 😕 اینترنت رو چک کن و دوباره بزن");});
 });
 
 </script>
