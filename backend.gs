@@ -101,10 +101,12 @@ function normCodes(v){
   var out=[]; if(v&&v.length) for(var i=0;i<v.length;i++){var c=String(v[i]); if(/^\d{4}$/.test(c)&&out.indexOf(c)===-1) out.push(c);}
   return out;
 }
+function normTimePerQuestion(v){ v=parseInt(v,10); if(!(v>=5)) return 25; return Math.min(v,600); }
 function normExamConfig(cfg){
   cfg = cfg||{};
   return { maxAttempts: normMaxAttempts(cfg.maxAttempts), showAnswersMode: normShowMode(cfg),
-           showAnswersCodes: normCodes(cfg.showAnswersCodes) };
+           showAnswersCodes: normCodes(cfg.showAnswersCodes),
+           timePerQuestion: normTimePerQuestion(cfg.timePerQuestion) };
 }
 function canSeeAnswers(cfg, code){
   var m = normShowMode(cfg);
@@ -114,7 +116,7 @@ function canSeeAnswers(cfg, code){
 }
 function configForStudent(cfg, code){
   var c = normExamConfig(cfg);
-  return { maxAttempts:c.maxAttempts, showAnswersMode:c.showAnswersMode, showAnswers:canSeeAnswers(c,code) };
+  return { maxAttempts:c.maxAttempts, showAnswersMode:c.showAnswersMode, showAnswers:canSeeAnswers(c,code), timePerQuestion:c.timePerQuestion };
 }
 function isTestName(name){ return String(name||'').indexOf('تست')===0; }
 function canRetake(cfg, name, state){
@@ -217,7 +219,9 @@ function cleanQuestion(q){
   if (!text || opts.length<2 || opts.length>6) return null;
   for (var j=0;j<opts.length;j++) if (!opts[j]) return null;
   if (!(ans>=0 && ans<opts.length)) return null;
+  var sec = parseInt(q.seconds,10);
   return { id: q.id?String(q.id):uid_('q'), q:text, options:opts, answer:ans,
+           seconds: (sec>=5)?Math.min(sec,600):null,
            lesson: (q.lesson===undefined||q.lesson===null)?null:q.lesson };
 }
 // ---- آموزش: دسته‌ها و فیلم‌ها (آپارات/MP4) ----
@@ -439,7 +443,7 @@ function appendHistory(rec){
 }
 
 function normDigits_(s){s=String(s==null?'':s);var out='';for(var i=0;i<s.length;i++){var c=s.charCodeAt(i);if(c>=48&&c<=57)out+=s.charAt(i);else if(c>=0x6F0&&c<=0x6F9)out+=String(c-0x6F0);else if(c>=0x660&&c<=0x669)out+=String(c-0x660);else if(c>=0xFF10&&c<=0xFF19)out+=String(c-0xFF10);else if(c>=0x966&&c<=0x96F)out+=String(c-0x966);else if(c>=0x9E6&&c<=0x9EF)out+=String(c-0x9E6);}return out;}
-var BACKEND_VERSION = '20261215070000';
+var BACKEND_VERSION = '20261215110000';
 function doPost(e){
   var body;
   try { body = JSON.parse(e.postData.contents); }
@@ -572,6 +576,7 @@ function doPost(e){
         if (!subject || !exam) return jsonOut({ok:false,error:'bad_exam'});
         var patch = body.config||{}, cur = normExamConfig(exam.config);
         if (patch.hasOwnProperty('maxAttempts')) cur.maxAttempts = normMaxAttempts(patch.maxAttempts);
+        if (patch.hasOwnProperty('timePerQuestion')) cur.timePerQuestion = normTimePerQuestion(patch.timePerQuestion);
         if (patch.hasOwnProperty('showAnswersMode')) cur.showAnswersMode = normShowMode(patch);
         if (patch.hasOwnProperty('showAnswersCodes')) cur.showAnswersCodes = normCodes(patch.showAnswersCodes);
         if (!patch.hasOwnProperty('showAnswersMode') && patch.hasOwnProperty('showAnswers'))

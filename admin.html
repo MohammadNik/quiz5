@@ -6,8 +6,8 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <script>
-var APP_VERSION = "20261215080000";
-var APP_VERSION_LABEL = "نسخه ۸"; /* نمایش ساده برای معلم؛ هر دیپلوی یکی زیاد شود (نسخه ۹، ۱۰، ...) */
+var APP_VERSION = "20261215110000";
+var APP_VERSION_LABEL = "نسخه ۹"; /* نمایش ساده برای معلم؛ هر دیپلوی یکی زیاد شود (نسخه ۹، ۱۰، ...) */
 (function(){try{
 if(location.search&&window.history&&history.replaceState)history.replaceState(null,'',location.pathname);
 var xhr=new XMLHttpRequest();
@@ -102,6 +102,7 @@ xhr.send(null);
 <label class="flabel">گزینه ب</label><input type="text" id="q-opt1">
 <label class="flabel">گزینه ج</label><input type="text" id="q-opt2">
 <label class="flabel">گزینه د</label><input type="text" id="q-opt3">
+<label class="flabel">⏰ زمان این سؤال (ثانیه) — خالی بذار تا زمان آزمون باشه</label><input type="tel" inputmode="numeric" id="q-seconds" placeholder="مثلاً ۵۰">
 <label class="flabel">جواب درست</label>
 <select id="q-answer" class="finput">
 <option value="0">الف</option><option value="1">ب</option>
@@ -145,6 +146,13 @@ xhr.send(null);
 <div class="card tabpane" data-pane="settings">
 <h2 id="settings-title">⚙️ تنظیمات آزمون</h2>
 <div class="selbar"><label>📚 درس<select class="finput sel-subject"></select></label><label>🗓️ آزمون<select class="finput sel-exam"></select></label></div>
+<div class="answers-box" id="time-box">
+<div class="ttl">⏰ زمان هر سؤال این آزمون</div>
+<div class="desc">هر سؤال این آزمون چند ثانیه وقت داشته باشه؟ سؤال‌هایی که تو بخش سؤال‌ها براشون زمان جدا بذاری، همون زمان خودشون رو می‌گیرن.</div>
+<div class="frow"><div><label class="flabel">ثانیه برای هر سؤال</label><input type="tel" inputmode="numeric" id="time-per-q" placeholder="۲۵"></div></div>
+<button class="toggle" id="time-save">ذخیره زمان آزمون 💾</button>
+<div class="state" id="time-state"></div>
+</div>
 <div class="answers-box" id="attempts-box">
 <div class="ttl">🔁 تعداد دفعات آزمون</div>
 <div class="desc">هر دانش‌آموز این آزمون رو چند بار می‌تونه بده؟ اکانت‌های تست همیشه نامحدودن.</div>
@@ -206,11 +214,10 @@ xhr.send(null);
 </div>
 <div class="card tabpane" data-pane="grades">
 <div class="headrow">
-<h2 id="results-title">📊 نتیجه بچه‌ها</h2>
+<h2 id="results-title">📊 نمره‌های همه درسا و آزمون‌ها</h2>
 <button class="btn small" id="share-btn">👀 نمایش برای دانش‌آموزان</button>
 <button class="btn small" id="refresh-btn">🔄 تازه‌سازی</button>
 </div>
-<div class="selbar"><label>📚 درس<select class="finput sel-subject"></select></label><label>🗓️ آزمون<select class="finput sel-exam"></select></label></div>
 <p class="summary" id="summary"></p>
 <div class="tablewrap"><table id="students-table"></table></div>
 <h2 style="margin-top:26px">🧪 تست‌ها</h2>
@@ -441,6 +448,7 @@ var i,j;
 if(p.action==="adminToggleLock")return !!ex&&!!ex.locked===!!p.locked;
 if(p.action==="setConfig"){if(!ex||!ex.config)return false;var c=p.config||{};
 if(c.maxAttempts!==undefined&&ex.config.maxAttempts!==c.maxAttempts)return false;
+if(c.timePerQuestion!==undefined&&ex.config.timePerQuestion!==c.timePerQuestion)return false;
 if(c.showAnswersMode!==undefined&&ex.config.showAnswersMode!==c.showAnswersMode)return false;
 if(c.showAnswersCodes!==undefined&&!sameCodes(ex.config.showAnswersCodes,c.showAnswersCodes))return false;
 return true;}
@@ -1009,7 +1017,7 @@ if(!ex.questions.length){ box.innerHTML='<p class="summary">هنوز سؤالی 
 ex.questions.forEach(function(q,i){
 var row=document.createElement("div"); row.className="mrow"+(q.id===currentQuestionId?" selected-row":"");
 var nm=document.createElement("span"); nm.className="mname";
-nm.textContent=fa(i+1)+". "+q.q+"  ← جواب: "+["الف","ب","ج","د","هـ","و"][q.answer];
+nm.textContent=fa(i+1)+". "+q.q+"  ← جواب: "+["الف","ب","ج","د","هـ","و"][q.answer]+(q.seconds?"  ⏰ "+fa(q.seconds)+" ثانیه":"");
 var ed=document.createElement("button"); ed.className="mbtn edit"; ed.textContent="✏️ ویرایش";
 ed.addEventListener("click",function(){ selectQuestion(q); });
 var del=document.createElement("button"); del.className="mbtn del"; del.textContent="🗑️ حذف";
@@ -1028,12 +1036,14 @@ currentQuestionId=q.id; sfx.blip();
 $("q-text").value=q.q;
 for(var i=0;i<4;i++) $("q-opt"+i).value=q.options[i]||"";
 $("q-answer").value=String(Math.min(q.answer,3));
+$("q-seconds").value=q.seconds?String(q.seconds):"";
 renderQuestions();
 $("q-text").focus();
 }
 function readQuestionForm(){
 return { id:currentQuestionId||undefined, q:$("q-text").value.trim(),
 options:[$("q-opt0").value.trim(),$("q-opt1").value.trim(),$("q-opt2").value.trim(),$("q-opt3").value.trim()],
+seconds:parseInt(faDigitsToEn($("q-seconds").value),10)||null,
 answer:parseInt($("q-answer").value,10) };
 }
 function saveQuestion(isNew){
@@ -1155,6 +1165,8 @@ function renderSettings(){
 var ex=curExam(); if(!ex) return;
 var radios=document.getElementsByName("maxAttempts");
 for(var i=0;i<radios.length;i++) radios[i].checked=parseInt(radios[i].value,10)===(ex.config.maxAttempts==null?1:ex.config.maxAttempts);
+if(document.activeElement!==$("time-per-q"))$("time-per-q").value=String(ex.config.timePerQuestion||25);
+$("time-state").textContent="زمان هر سؤال «"+ex.title+"» الان: "+fa(ex.config.timePerQuestion||25)+" ثانیه ⏰";
 $("attempts-state").textContent="دفعات «"+ex.title+"» الان: "+(ex.config.maxAttempts===0?"نامحدود ♾️":fa(ex.config.maxAttempts||1)+" بار");
 var modes=document.getElementsByName("showMode");
 for(var j=0;j<modes.length;j++) modes[j].checked=modes[j].value===showMode();
@@ -1176,6 +1188,10 @@ applyData(d,true);showOk("config-ok",(msg||"ذخیره شد ✅")+" — "+target
 })
 .catch(function(){showErr("config-err","سرور جواب نداد 😕 اینترنت رو چک کن و دوباره بزن");});
 }
+$("time-save").addEventListener("click",function(){
+var v=parseInt(faDigitsToEn($("time-per-q").value),10);
+if(!(v>=5&&v<=600)){showErr("config-err","زمان رو بین ۵ تا ۶۰۰ ثانیه بنویس ⏰");return;}
+saveConfig({timePerQuestion:v},"زمان آزمون ذخیره شد ✅");});
 Array.prototype.forEach.call(document.getElementsByName("maxAttempts"),function(r){
 r.addEventListener("change",function(){ if(r.checked) saveConfig({maxAttempts:parseInt(r.value,10)},"دفعات آزمون ذخیره شد ✅"); });
 });
@@ -1336,44 +1352,51 @@ if(st.finished||st.answered>0)
 html+='<button class="detail-btn" data-code="'+esc(s.code)+'" data-subject="'+esc(sub.id)+'" data-exam="'+esc(exam.id)+'">دیدن جواب‌ها 👀</button>';
 return html;
 }
+function allExamCols(){var cols=[];subjects.forEach(function(sub){(sub.exams||[]).forEach(function(ex){cols.push({sub:sub,exam:ex});});});return cols;}
 function buildTable(table, list, withCode){
-var sub=curSubject(),exam=curExam();
-if(!sub){table.innerHTML="";return;}
+var cols=allExamCols();
 var html="<thead><tr><th>نام دانش‌آموز</th>"+(withCode?"<th>کد</th>":"");
-html+=exam?"<th>🗓️ "+esc(exam.title)+(exam.date?"<br>📅 "+esc(exam.date):"")+"</th>":"<th>آزمون</th>";
+cols.forEach(function(c){html+="<th>"+esc(c.sub.icon||"")+" "+esc(c.sub.name)+"<br>🗓️ "+esc(c.exam.title)+(c.exam.date?"<br>📅 "+esc(c.exam.date):"")+"</th>";});
 html+="</tr></thead><tbody>";
 list.forEach(function(st){
-var res=exam&&st.results?st.results[sub.id+"|"+exam.id]:null;
-html+='<tr'+(res&&res.finished?' class="done"':"")+'><td class="name">'+esc(st.name)+"</td>"+
-(withCode?"<td>"+esc(st.code)+"</td>":"");
-html+=exam?"<td>"+cellHtml(st,sub,exam)+"</td>":
-'<td><span class="badge none">این درس هنوز آزمونی نداره</span></td>';
-html+="</tr>";
-});
-html+="</tbody>";
-table.innerHTML=html;
-Array.prototype.forEach.call(table.querySelectorAll(".detail-btn"),function(b){
-b.addEventListener("click",function(){
-openDetail(b.getAttribute("data-code"),b.getAttribute("data-subject"),b.getAttribute("data-exam"),b);
-});
-});
+html+='<tr><td class="name"><button class="detail-btn report-btn" data-code="'+esc(st.code)+'">🧾 '+esc(st.name)+"</button></td>"+(withCode?"<td>"+esc(st.code)+"</td>":"");
+cols.forEach(function(c){html+="<td>"+cellHtml(st,c.sub,c.exam)+"</td>";});
+html+="</tr>";});
+html+="</tbody>";table.innerHTML=html;
+Array.prototype.forEach.call(table.querySelectorAll(".detail-btn:not(.report-btn)"),function(b){
+b.addEventListener("click",function(){openDetail(b.getAttribute("data-code"),b.getAttribute("data-subject"),b.getAttribute("data-exam"),b);});});
+Array.prototype.forEach.call(table.querySelectorAll(".report-btn"),function(b){
+b.addEventListener("click",function(){openReport(b.getAttribute("data-code"));});});
+}
+function openReport(code){
+var st=null;students.forEach(function(x){if(x.code===code)st=x;});if(!st)return;
+$("detail-title").textContent="🧾 کارنامه "+st.name;
+var cols=allExamCols(),done=0,sumBest=0,sumTotal=0,html="";
+cols.forEach(function(c){
+var r=(st.results&&st.results[c.sub.id+"|"+c.exam.id])||{};
+var total=(c.exam.questions||[]).length;
+html+='<div class="rev-item"><div class="rev-q">'+esc(c.sub.icon||"")+" "+esc(c.sub.name)+" — "+esc(c.exam.title)+(c.exam.date?" (📅 "+esc(c.exam.date)+")":"")+"</div>";
+if(r.finished){done++;var best=bestCorrect(r);sumBest+=best||0;sumTotal+=total;
+html+='<div class="rev-correct">✅ بالاترین نمره: '+fa(best)+" درست از "+fa(total)+"</div>";
+attemptList(r).forEach(function(a,i){html+='<div class="rev-mine">📈 '+fa(i+1)+"مین بار: "+fa(a.correct)+" درست، "+fa(a.wrong!=null?a.wrong:total-a.correct)+" غلط"+(a.finishedAt?" — 📅 "+esc(fmtDate(a.finishedAt)):"")+"</div>";});
+html+='<button class="detail-btn" data-code="'+esc(st.code)+'" data-subject="'+esc(c.sub.id)+'" data-exam="'+esc(c.exam.id)+'">دیدن جواب‌ها 👀</button>';
+}else if(r.answered>0)html+='<div class="rev-mine">▶️ وسط آزمونه: '+fa(r.answered)+" از "+fa(total)+" سؤال</div>";
+else html+='<div class="rev-mine">— هنوز این آزمون رو نداده</div>';
+html+="</div>";});
+$("detail-summary").textContent="همه آزمون‌ها: "+fa(done)+" از "+fa(cols.length)+" آزمون تموم شده"+(sumTotal?" — جمع بالاترین نمره‌ها: "+fa(sumBest)+" از "+fa(sumTotal):"");
+$("detail-review").innerHTML=html;
+Array.prototype.forEach.call($("detail-review").querySelectorAll(".detail-btn"),function(b){
+b.addEventListener("click",function(){openDetail(b.getAttribute("data-code"),b.getAttribute("data-subject"),b.getAttribute("data-exam"),b);});});
+$("screen-admin").classList.add("hidden");$("screen-share").classList.add("hidden");
+$("screen-detail").classList.remove("hidden");sfx.blip();window.scrollTo(0,0);
 }
 function renderStudents(){
 var real=students.filter(function(x){return !isTest(x);});
 var tests=students.filter(isTest);
 buildTable($("students-table"),real,true);
 buildTable($("tests-table"),tests,true);
-var sub=curSubject(),exam=curExam();
-if(sub&&exam){
-var done=0,doing=0;
-real.forEach(function(st){
-var res=st.results&&st.results[sub.id+"|"+exam.id];
-if(res&&res.finished)done++;else if(res&&res.answered>0)doing++;
-});
-$("summary").textContent=fa(real.length)+" دانش‌آموز — "+targetText()+" — "+
-fa(done)+" نفر تموم کردن، "+fa(doing)+" نفر وسط آزمونن، "+
-fa(real.length-done-doing)+" نفر هنوز ندادن";
-}else $("summary").textContent="اول درس و آزمون رو انتخاب کن.";
+var cols=allExamCols();
+$("summary").textContent=fa(real.length)+" دانش‌آموز — همه درسا و همه آزمون‌ها ("+fa(cols.length)+" آزمون) تو همین صفحه‌ست؛ رو اسم هر دانش‌آموز بزن تا کارنامه‌ش باز بشه 🧾";
 }
 function openDetail(code,subjectId,examId,btn){
 if(btn) btn.disabled=true;
@@ -1426,12 +1449,12 @@ $("screen-admin").classList.remove("hidden");
 // ---- نمایش برای دانش‌آموزان (بدون کد) ----
 function renderShare(){
 var sub=curSubject();
-$("share-title").textContent="🏆 نتیجه "+targetText()+" — کلاس پنجم (ب)";
+$("share-title").textContent="🏆 نمره‌های کلاس پنجم (ب)";
 var real=students.filter(function(s){return !isTest(s);});
 buildTable($("share-table"),real,false);
 // دکمه‌های دیدن جواب‌ها تو نمایش دانش‌آموزی نباشن
-Array.prototype.forEach.call($("share-table").querySelectorAll(".detail-btn"),function(b){ b.parentNode.removeChild(b); });
-$("share-summary").textContent=fa(real.length)+" دانش‌آموز — "+targetText();
+Array.prototype.forEach.call($("share-table").querySelectorAll(".detail-btn:not(.report-btn)"),function(b){ b.parentNode.removeChild(b); });
+$("share-summary").textContent=fa(real.length)+" دانش‌آموز — همه درسا و آزمون‌ها";
 }
 $("share-btn").addEventListener("click",function(){
 sfx.blip(); renderShare();
