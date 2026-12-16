@@ -1,4 +1,4 @@
-// آزمون کلاس پنجم (ب) — Google Apps Script Web App (نسخه درس ← آزمون)
+// آزمون کلاسی (چندمعلمه) — Google Apps Script Web App (نسخه درس ← آزمون)
 // Deploy: Deploy > Manage deployments > Edit > New version (همان URL قبلی)
 // داده‌ها: subjects_v3 (تکه‌تکه)، teach_v1 (دسته‌ها و فیلم‌های آموزش، تکه‌تکه)، history_v1 (تکه‌تکه، فقط افزودنی)، students_v1
 // مهاجرت: exams_v2 قدیمی (آزمون ← درس) در اولین اجرا به subjects_v3 (درس ← آزمون) تبدیل می‌شود؛
@@ -14,12 +14,20 @@ function historyKey_(){ return 'history_v1'+tenantSuffix_(); }
 function masterKey_(){ return propGet_('master_key_v1') || TEACHER_KEY; }
 function getTeachers(){ var raw=propGet_('teachers_v1'); if(!raw) return []; try{return JSON.parse(raw)||[];}catch(e){return [];} }
 function saveTeachers(t){ propSet_('teachers_v1', JSON.stringify(t)); }
+function mainProfile_(){ var raw=propGet_('main_profile_v1'); var d={name:'',className:'کلاس پنجم (ب)'}; if(!raw) return d; try{var o=JSON.parse(raw)||{}; return {name:String(o.name||''),className:String(o.className||d.className)};}catch(e){return d;} }
+function profileForTenant_(tenantId){
+  if(!tenantId||tenantId==='main') return mainProfile_();
+  var ts=getTeachers();
+  for(var i=0;i<ts.length;i++) if(ts[i].id===tenantId)
+    return {name:String(ts[i].name||''), className:String(ts[i].className||'')||'آزمون کلاسی'};
+  return {name:'',className:'آزمون کلاسی'};
+}
 function authAdmin_(key){
   key=String(key||'');
-  if (key && key===masterKey_()) return {role:'super', tenantId:'main', name:'مدیر اصلی'};
+  if (key && key===masterKey_()){ var mp=mainProfile_(); return {role:'super', tenantId:'main', name:mp.name||'مدیر اصلی', className:mp.className}; }
   var ts=getTeachers();
   for (var i=0;i<ts.length;i++) if (ts[i].key===key && !ts[i].disabled)
-    return {role:'teacher', tenantId:ts[i].id, name:ts[i].name};
+    return {role:'teacher', tenantId:ts[i].id, name:ts[i].name, className:String(ts[i].className||'')||'آزمون کلاسی'};
   return null;
 }
 function studentsOf_(tenantId){
@@ -431,7 +439,7 @@ function legacyExams(subjects, code, name, forAdmin){
 // بررسی سبک تأیید ذخیره: فقط اسکلت درس‌ها/آزمون‌ها، بدون سؤال/دانش‌آموز/تاریخچه/آموزش
 function adminCheckPayload(subjects){
   var out = { ok:true, lightCheck:true, backendVersion:BACKEND_VERSION, checkSubjects:[],
-              role:AUTH?AUTH.role:'', tenantId:TENANT_ID };
+              role:AUTH?AUTH.role:'', tenantId:TENANT_ID, teacherName:profileForTenant_(TENANT_ID).name, className:profileForTenant_(TENANT_ID).className };
   try{ var cm=JSON.parse(propGet_('client_ops_v1')||'{}'); out.clientIds=Object.keys(cm); }catch(e){ out.clientIds=[]; }
   for (var i=0;i<subjects.length;i++){
     var sub = subjects[i], cs = { id:sub.id, name:sub.name, icon:sub.icon||'📚', exams:[] };
@@ -450,7 +458,7 @@ function adminPayload(subjects, teach, subject, exam, extra, includeStudents){
   var out = { ok:true, subjects:subjects, teach:teach,
               subjectId: subject?subject.id:'', examId: exam?exam.id:'',
               role:AUTH?AUTH.role:'', tenantId:TENANT_ID,
-              teacherName:AUTH?AUTH.name:'' };
+              teacherName:profileForTenant_(TENANT_ID).name, className:profileForTenant_(TENANT_ID).className };
   if (AUTH && AUTH.role==='super') out.teachers = getTeachers();
   if (includeStudents) out.students = studentsList(subjects);
   if (extra) for (var k in extra) out[k] = extra[k];
@@ -508,7 +516,7 @@ function appendHistory(rec){
 }
 
 function normDigits_(s){s=String(s==null?'':s);var out='';for(var i=0;i<s.length;i++){var c=s.charCodeAt(i);if(c>=48&&c<=57)out+=s.charAt(i);else if(c>=0x6F0&&c<=0x6F9)out+=String(c-0x6F0);else if(c>=0x660&&c<=0x669)out+=String(c-0x660);else if(c>=0xFF10&&c<=0xFF19)out+=String(c-0xFF10);else if(c>=0x966&&c<=0x96F)out+=String(c-0x966);else if(c>=0x9E6&&c<=0x9EF)out+=String(c-0x9E6);}return out;}
-var BACKEND_VERSION = '20261216030000';
+var BACKEND_VERSION = '20261216110000';
 function doPost(e){
   var body;
   try { body = JSON.parse(e.postData.contents); }
@@ -633,7 +641,7 @@ function doPost(e){
           if(tkey && !/^\d{4,10}$/.test(tkey)) return jsonOut({ok:false,error:'bad_key_format'});
           if(!tkey){ do{ tkey=String(Math.floor(100000+Math.random()*900000)); }while(keyTaken(tkey,null)); }
           if(keyTaken(tkey,null)) return jsonOut({ok:false,error:'duplicate_key'});
-          var nt={id:uid_('t'),name:tname,key:tkey,disabled:false,createdAt:new Date().toISOString()};
+          var nt={id:uid_('t'),name:tname,className:String(body.className||'').trim().substr(0,80),key:tkey,disabled:false,createdAt:new Date().toISOString()};
           teachers.push(nt); saveTeachers(teachers);
           return done_(body,{ok:true,light:true,role:'super',tenantId:TENANT_ID,teachers:teachers,teacher:nt},'teachers');
         }
@@ -642,6 +650,7 @@ function doPost(e){
         if(!target) return jsonOut({ok:false,error:'bad_teacher'});
         if (body.action==='adminEditTeacher'){
           if(body.name!=null && String(body.name).trim()) target.name=String(body.name).trim();
+          if(body.className!=null) target.className=String(body.className).trim().substr(0,80);
           if(body.teacherKey!=null && String(body.teacherKey).trim()){
             var ek=normDigits_(String(body.teacherKey).trim());
             if(!/^\d{4,10}$/.test(ek)) return jsonOut({ok:false,error:'bad_key_format'});
@@ -664,6 +673,23 @@ function doPost(e){
         }
         TENANT_ID=keepT;
         return done_(body,{ok:true,light:true,role:'super',tenantId:TENANT_ID,teachers:teachers,deletedTeacherId:target.id},'teachers');
+      }
+      if (body.action==='adminSaveProfile'){
+        var pname=String(body.name||'').trim().substr(0,80);
+        var pclass=String(body.className||'').trim().substr(0,80);
+        if (TENANT_ID==='main'){
+          if (AUTH.role!=='super') return jsonOut({ok:false,error:'forbidden'});
+          propSet_('main_profile_v1', JSON.stringify({name:pname,className:pclass||'کلاس پنجم (ب)'}));
+        } else {
+          var pts=getTeachers(), ptarget=null;
+          for(var pi=0;pi<pts.length;pi++) if(pts[pi].id===TENANT_ID) ptarget=pts[pi];
+          if(!ptarget) return jsonOut({ok:false,error:'bad_teacher'});
+          if(pname) ptarget.name=pname;
+          ptarget.className=pclass;
+          saveTeachers(pts);
+        }
+        var prof=profileForTenant_(TENANT_ID);
+        return done_(body,{ok:true,light:true,role:AUTH.role,tenantId:TENANT_ID,teacherName:prof.name,className:prof.className,teachers:(AUTH.role==='super'?getTeachers():undefined)},'profile');
       }
       if (body.action==='adminSaveSubject'){
         var sname = String(body.name||'').trim();
@@ -890,7 +916,8 @@ function doPost(e){
     if (body.action==='start' && !body.subject && !body.subjectId && !body.examId){
       var homeSubjects = [];
       for (var hi=0;hi<subjects.length;hi++) homeSubjects.push(subjectForStudent(subjects[hi],code,name));
-      return jsonOut({ok:true, name:name, subjects:homeSubjects, teach:teach,
+      var sprof=profileForTenant_(TENANT_ID);
+      return jsonOut({ok:true, name:name, teacherName:sprof.name, className:sprof.className, subjects:homeSubjects, teach:teach,
                       videos:flatVideos(teach),
                       exams:legacyExams(subjects,code,name,false)});
     }
