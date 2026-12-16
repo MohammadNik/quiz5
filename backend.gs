@@ -4,6 +4,58 @@
 // مهاجرت: exams_v2 قدیمی (آزمون ← درس) در اولین اجرا به subjects_v3 (درس ← آزمون) تبدیل می‌شود؛
 // exams_v2، تاریخچه و وضعیت/نمره‌ها دست‌نخورده می‌مانند و کلید وضعیت هر آزمون مهاجرت‌کرده همان قبلی است.
 var TEACHER_KEY = "110112";
+var TENANT_ID = 'main';
+var AUTH = null;
+function tenantSuffix_(){ return TENANT_ID==='main' ? '' : '_t_'+TENANT_ID; }
+function subjectsKey_(){ return 'subjects_v3'+tenantSuffix_(); }
+function studentsKey_(){ return 'students_v1'+tenantSuffix_(); }
+function teachKey_(){ return 'teach_v1'+tenantSuffix_(); }
+function historyKey_(){ return 'history_v1'+tenantSuffix_(); }
+function masterKey_(){ return propGet_('master_key_v1') || TEACHER_KEY; }
+function getTeachers(){ var raw=propGet_('teachers_v1'); if(!raw) return []; try{return JSON.parse(raw)||[];}catch(e){return [];} }
+function saveTeachers(t){ propSet_('teachers_v1', JSON.stringify(t)); }
+function authAdmin_(key){
+  key=String(key||'');
+  if (key && key===masterKey_()) return {role:'super', tenantId:'main', name:'مدیر اصلی'};
+  var ts=getTeachers();
+  for (var i=0;i<ts.length;i++) if (ts[i].key===key && !ts[i].disabled)
+    return {role:'teacher', tenantId:ts[i].id, name:ts[i].name};
+  return null;
+}
+function studentsOf_(tenantId){
+  var keep=TENANT_ID; TENANT_ID=tenantId;
+  var st=getStudents(); TENANT_ID=keep; return st;
+}
+function findStudentTenant_(code){
+  var main=getStudents();
+  if (main[code]) return {tenantId:'main', name:main[code]};
+  var ts=getTeachers();
+  for (var i=0;i<ts.length;i++){
+    if (ts[i].disabled) continue;
+    var st=studentsOf_(ts[i].id);
+    if (st[code]) return {tenantId:ts[i].id, name:st[code]};
+  }
+  return null;
+}
+function codeTakenElsewhere_(code){
+  var keep=TENANT_ID, ts=getTeachers(), found=false;
+  var all=['main']; for(var i=0;i<ts.length;i++) all.push(ts[i].id);
+  for (var j=0;j<all.length;j++){ if(all[j]===keep) continue;
+    if (studentsOf_(all[j])[code]) found=true; }
+  TENANT_ID=keep; return found;
+}
+function cleanDevice_(d){ return String(d||'').replace(/[<>]/g,'').substr(0,120); }
+function cleanTimes_(t){
+  var out={}; if(!t) return out;
+  for (var k in t){ var v=parseFloat(t[k]); if(v>=0&&v<=3600) out[k]=Math.round(v*10)/10; }
+  return out;
+}
+function speedOf_(times){
+  var vals=[]; for(var k in (times||{})) vals.push(times[k]);
+  if(!vals.length) return {totalTime:null,avgTime:null};
+  var tot=0; for(var i=0;i<vals.length;i++) tot+=vals[i];
+  return {totalTime:Math.round(tot), avgTime:Math.round(tot/vals.length*10)/10};
+}
 var EXAM_ID = "quiz5-jozvat-1";
 var SEED_STUDENTS = {
   "2321":"امیرمهدی رستمی","2280":"امیرعلی رسولی","2409":"امیرعلی رضایی","7051":"علی‌اصغر رمضانی",
@@ -83,11 +135,15 @@ function getChunked_(key){
 }
 function chunkedExists_(key){ return !!(propGet_(key+'_gen') || propGet_(key+'_n')); }
 function getStudents(){
-  var raw = propGet_('students_v1');
-  if (!raw){ propSet_('students_v1', JSON.stringify(SEED_STUDENTS)); return JSON.parse(JSON.stringify(SEED_STUDENTS)); }
-  try { return JSON.parse(raw); } catch(e){ return JSON.parse(JSON.stringify(SEED_STUDENTS)); }
+  var raw = propGet_(studentsKey_());
+  if (!raw){
+    if (TENANT_ID!=='main') return {};
+    propSet_(studentsKey_(), JSON.stringify(SEED_STUDENTS));
+    return JSON.parse(JSON.stringify(SEED_STUDENTS));
+  }
+  try { return JSON.parse(raw); } catch(e){ return TENANT_ID==='main'?JSON.parse(JSON.stringify(SEED_STUDENTS)):{}; }
 }
-function saveStudents(s){ propSet_('students_v1', JSON.stringify(s)); }
+function saveStudents(s){ propSet_(studentsKey_(), JSON.stringify(s)); }
 function newStudentCode(students){
   for (var t=0;t<10000;t++){ var c=String(Math.floor(1000+Math.random()*9000)); if(!students[c]) return c; }
   return null;
@@ -153,9 +209,10 @@ function oldExams_(){
   return [{ id:EXAM_ID, title:'آزمون جزوه‌ها', date:'', config:leg.config, subjects:subjects }];
 }
 function getSubjects(){
-  var existing = getChunked_('subjects_v3');
+  var existing = getChunked_(subjectsKey_());
   if (existing) return existing;
-  if (chunkedExists_('subjects_v3')) throw new Error('subjects_data_unreadable'); // مهاجرت قبلاً انجام شده؛ اجرای دوباره چیزی را تکثیر نمی‌کند
+  if (TENANT_ID!=='main') return [];
+  if (chunkedExists_(subjectsKey_())) throw new Error('subjects_data_unreadable'); // مهاجرت قبلاً انجام شده؛ اجرای دوباره چیزی را تکثیر نمی‌کند
   // مهاجرت از مدل قدیمی (آزمون ← درس) به مدل جدید (درس ← آزمون)
   // exams_v2 دست‌نخورده می‌ماند (پشتیبان)؛ تاریخچه و وضعیت‌ها هم اصلاً جابه‌جا نمی‌شوند.
   var old = oldExams_(), subjects = [];
@@ -185,10 +242,10 @@ function getSubjects(){
       if (!dup) top.exams.push(exam);
     }
   }
-  putChunked_('subjects_v3', subjects);
+  putChunked_(subjectsKey_(), subjects);
   return subjects;
 }
-function saveSubjects(subjects){ putChunked_('subjects_v3', subjects); }
+function saveSubjects(subjects){ putChunked_(subjectsKey_(), subjects); }
 function findTopSubject(subjects, idOrName){
   if (!idOrName) return null;
   for (var i=0;i<subjects.length;i++)
@@ -236,8 +293,9 @@ var SEED_TEACH = { categories: [
   ] }
 ] };
 function getTeach(){
-  var existing = getChunked_('teach_v1');
+  var existing = getChunked_(teachKey_());
   if (existing && existing.categories) return existing;
+  if (TENANT_ID!=='main') return {categories:[]};
   var teach = JSON.parse(JSON.stringify(SEED_TEACH));
   // مهاجرت فیلم‌های تخت قبلی (videos_v1) زیر دسته برچسبشان
   var flat = getChunked_('videos_v1') || [];
@@ -251,10 +309,10 @@ function getTeach(){
     for (var d=0;d<cat.videos.length;d++) if (cat.videos[d].id===v.id) dup=true;
     if (!dup) cat.videos.push(v);
   }
-  putChunked_('teach_v1', teach);
+  putChunked_(teachKey_(), teach);
   return teach;
 }
-function saveTeach(teach){ putChunked_('teach_v1', teach); }
+function saveTeach(teach){ putChunked_(teachKey_(), teach); }
 function flatVideos(teach){
   var out = [];
   for (var i=0;i<teach.categories.length;i++){
@@ -318,8 +376,10 @@ function setState(subject, exam, code, state){
 function examSummary(subject, exam, code, name){
   var s = getState(subject, exam, code);
   var max = normMaxAttempts(exam.config.maxAttempts);
+  var spd=speedOf_(s.times);
   return { answered:Object.keys(s.answers).length, finished:s.finished, correct:s.correct,
     wrong:s.wrong, percent:s.percent, finishedAt:s.finishedAt, attempts:s.attempts||0,
+    device:s.device||'', totalTime:spd.totalTime, avgTime:spd.avgTime,
     history:s.history||[], canRetake:canRetake(exam.config,name,s),
     attemptsLeft:(isTestName(name)||max===0)?-1:Math.max(0,max-(s.attempts||0)) };
 }
@@ -370,7 +430,9 @@ function legacyExams(subjects, code, name, forAdmin){
 }
 // بررسی سبک تأیید ذخیره: فقط اسکلت درس‌ها/آزمون‌ها، بدون سؤال/دانش‌آموز/تاریخچه/آموزش
 function adminCheckPayload(subjects){
-  var out = { ok:true, lightCheck:true, backendVersion:BACKEND_VERSION, checkSubjects:[] };
+  var out = { ok:true, lightCheck:true, backendVersion:BACKEND_VERSION, checkSubjects:[],
+              role:AUTH?AUTH.role:'', tenantId:TENANT_ID };
+  try{ var cm=JSON.parse(propGet_('client_ops_v1')||'{}'); out.clientIds=Object.keys(cm); }catch(e){ out.clientIds=[]; }
   for (var i=0;i<subjects.length;i++){
     var sub = subjects[i], cs = { id:sub.id, name:sub.name, icon:sub.icon||'📚', exams:[] };
     for (var j=0;j<(sub.exams||[]).length;j++){
@@ -386,7 +448,10 @@ function adminCheckPayload(subjects){
 function adminPayload(subjects, teach, subject, exam, extra, includeStudents){
   // پاسخ کامل فقط برای adminData (ورود/تازه‌سازی)؛ videos تکراری حذف شد (از teach ساخته می‌شود)
   var out = { ok:true, subjects:subjects, teach:teach,
-              subjectId: subject?subject.id:'', examId: exam?exam.id:'' };
+              subjectId: subject?subject.id:'', examId: exam?exam.id:'',
+              role:AUTH?AUTH.role:'', tenantId:TENANT_ID,
+              teacherName:AUTH?AUTH.name:'' };
+  if (AUTH && AUTH.role==='super') out.teachers = getTeachers();
   if (includeStudents) out.students = studentsList(subjects);
   if (extra) for (var k in extra) out[k] = extra[k];
   return out;
@@ -437,13 +502,13 @@ function done_(body, payload, kind){
   return jsonOut(payload);
 }
 // ---- تاریخچه همیشگی نمره‌ها (فقط افزودنی؛ هیچ‌وقت پاک/بازنویسی نمی‌شود) ----
-function getHistory(){ return getChunked_('history_v1') || []; }
+function getHistory(){ return getChunked_(historyKey_()) || []; }
 function appendHistory(rec){
-  var h = getHistory(); h.push(rec); putChunked_('history_v1', h); return rec;
+  var h = getHistory(); h.push(rec); putChunked_(historyKey_(), h); return rec;
 }
 
 function normDigits_(s){s=String(s==null?'':s);var out='';for(var i=0;i<s.length;i++){var c=s.charCodeAt(i);if(c>=48&&c<=57)out+=s.charAt(i);else if(c>=0x6F0&&c<=0x6F9)out+=String(c-0x6F0);else if(c>=0x660&&c<=0x669)out+=String(c-0x660);else if(c>=0xFF10&&c<=0xFF19)out+=String(c-0xFF10);else if(c>=0x966&&c<=0x96F)out+=String(c-0x966);else if(c>=0x9E6&&c<=0x9EF)out+=String(c-0x9E6);}return out;}
-var BACKEND_VERSION = '20261215110000';
+var BACKEND_VERSION = '20261216030000';
 function doPost(e){
   var body;
   try { body = JSON.parse(e.postData.contents); }
@@ -453,8 +518,8 @@ function doPost(e){
   var readOnly = {config:1,adminData:1,adminCheck:1,adminHistory:1,adminResults:1,adminDetail:1};
   var isRead = !!readOnly[body.action] ||
     (body.action==='start' && !body.examId && !body.subjectId && !body.subject);
-  var needLock = !isRead || !chunkedExists_('subjects_v3') || !propGet_('students_v1') ||
-    ((body.action==='adminData'||body.action==='start') && !chunkedExists_('teach_v1'));
+  var needLock = !isRead || (TENANT_ID==='main' && (!chunkedExists_('subjects_v3') || !propGet_('students_v1'))) ||
+    ((body.action==='adminData'||body.action==='start') && TENANT_ID==='main' && !chunkedExists_('teach_v1'));
   var lock = null;
   if (needLock){
     lock = LockService.getScriptLock();
@@ -464,6 +529,25 @@ function doPost(e){
     if (body.code!=null) body.code = normDigits_(body.code);
     if (body.newCode!=null) body.newCode = normDigits_(body.newCode);
     if (body.key!=null) body.key = normDigits_(body.key);
+    if (body.newKey!=null) body.newKey = normDigits_(body.newKey);
+    if (body.confirmKey!=null) body.confirmKey = normDigits_(body.confirmKey);
+    TENANT_ID='main'; AUTH=null;
+    var isAdminAction = String(body.action||'').indexOf('admin')===0 || body.action==='setConfig' ||
+        body.action==='addStudent'||body.action==='deleteStudent'||body.action==='editStudent';
+    if (isAdminAction){
+      AUTH = authAdmin_(body.key);
+      if (AUTH){
+        TENANT_ID = AUTH.tenantId;
+        if (AUTH.role==='super' && body.tenantId && body.tenantId!=='main'){
+          var allT=getTeachers(), foundT=null;
+          for (var ti=0;ti<allT.length;ti++) if(allT[ti].id===body.tenantId) foundT=allT[ti];
+          if (foundT) TENANT_ID=foundT.id;
+        }
+      }
+    } else if (body.code){
+      var stTenant=findStudentTenant_(String(body.code));
+      if (stTenant) TENANT_ID=stTenant.tenantId;
+    }
     var subjects = getSubjects();
     var teachActions = {adminData:1,adminSaveTeachCategory:1,adminDeleteTeachCategory:1,
       adminAddVideo:1,adminSaveVideo:1,adminDeleteVideo:1};
@@ -487,7 +571,7 @@ function doPost(e){
     // ---- مدیریت ----
     if (String(body.action||'').indexOf('admin')===0 || body.action==='setConfig' ||
         body.action==='addStudent'||body.action==='deleteStudent'||body.action==='editStudent'){
-      if (body.key!==TEACHER_KEY) return jsonOut({ok:false,error:'forbidden'});
+      if (!AUTH) return jsonOut({ok:false,error:'forbidden'});
       var resolved = resolveSubjectExam(subjects, body);
       var subject = resolved.subject, exam = resolved.exam;
       // عملیات وابسته به آزمون: هرگز بی‌سروصدا روی آزمون/درس دیگری اعمال نشود
@@ -523,6 +607,64 @@ function doPost(e){
           { history:getHistory() }, true));
       }
       if (body.action==='adminHistory') return jsonOut({ok:true, history:getHistory()});
+      if (body.action==='adminAddTeacher'||body.action==='adminEditTeacher'||
+          body.action==='adminDeleteTeacher'||body.action==='adminChangeMasterKey'){
+        if (AUTH.role!=='super') return jsonOut({ok:false,error:'forbidden'});
+        var teachers=getTeachers();
+        function keyTaken(k,exceptId){
+          if (k===masterKey_()) return true;
+          for(var ki=0;ki<teachers.length;ki++)
+            if(teachers[ki].key===k && teachers[ki].id!==exceptId) return true;
+          return false;
+        }
+        if (body.action==='adminChangeMasterKey'){
+          var nk=String(body.newKey||''), ck=String(body.confirmKey||'');
+          if (!/^\d{4,10}$/.test(nk)) return jsonOut({ok:false,error:'bad_key_format'});
+          if (nk!==ck) return jsonOut({ok:false,error:'key_mismatch'});
+          if (keyTaken(nk,null) && nk!==masterKey_()) return jsonOut({ok:false,error:'duplicate_key'});
+          propSet_('master_key_v1', nk);
+          return done_(body,{ok:true,light:true,role:'super',tenantId:'main',teachers:teachers},'teachers');
+        }
+        if (body.action==='adminAddTeacher'){
+          var tname=String(body.name||'').trim();
+          if(!tname) return jsonOut({ok:false,error:'bad_name'});
+          var tkey=String(body.teacherKey||'').trim();
+          tkey=normDigits_(tkey);
+          if(tkey && !/^\d{4,10}$/.test(tkey)) return jsonOut({ok:false,error:'bad_key_format'});
+          if(!tkey){ do{ tkey=String(Math.floor(100000+Math.random()*900000)); }while(keyTaken(tkey,null)); }
+          if(keyTaken(tkey,null)) return jsonOut({ok:false,error:'duplicate_key'});
+          var nt={id:uid_('t'),name:tname,key:tkey,disabled:false,createdAt:new Date().toISOString()};
+          teachers.push(nt); saveTeachers(teachers);
+          return done_(body,{ok:true,light:true,role:'super',tenantId:TENANT_ID,teachers:teachers,teacher:nt},'teachers');
+        }
+        var target=null;
+        for(var tj=0;tj<teachers.length;tj++) if(teachers[tj].id===body.teacherId) target=teachers[tj];
+        if(!target) return jsonOut({ok:false,error:'bad_teacher'});
+        if (body.action==='adminEditTeacher'){
+          if(body.name!=null && String(body.name).trim()) target.name=String(body.name).trim();
+          if(body.teacherKey!=null && String(body.teacherKey).trim()){
+            var ek=normDigits_(String(body.teacherKey).trim());
+            if(!/^\d{4,10}$/.test(ek)) return jsonOut({ok:false,error:'bad_key_format'});
+            if(keyTaken(ek,target.id)) return jsonOut({ok:false,error:'duplicate_key'});
+            target.key=ek;
+          }
+          if(body.disabled!=null) target.disabled=!!body.disabled;
+          saveTeachers(teachers);
+          return done_(body,{ok:true,light:true,role:'super',tenantId:TENANT_ID,teachers:teachers,teacher:target},'teachers');
+        }
+        // حذف معلم و داده کلاسش
+        teachers=teachers.filter(function(x){return x.id!==target.id;});
+        saveTeachers(teachers);
+        var keepT=TENANT_ID; TENANT_ID=target.id;
+        propDel_(studentsKey_());
+        var chunkKeys=[subjectsKey_(),teachKey_(),historyKey_()];
+        for(var ci2=0;ci2<chunkKeys.length;ci2++){
+          propDel_(chunkKeys[ci2]+'_gen'); propDel_(chunkKeys[ci2]+'_swept');
+          for(var si2=0;si2<300;si2++){ propDel_(chunkKeys[ci2]+'_a_'+si2); propDel_(chunkKeys[ci2]+'_b_'+si2); }
+        }
+        TENANT_ID=keepT;
+        return done_(body,{ok:true,light:true,role:'super',tenantId:TENANT_ID,teachers:teachers,deletedTeacherId:target.id},'teachers');
+      }
       if (body.action==='adminSaveSubject'){
         var sname = String(body.name||'').trim();
         if (!sname) return jsonOut({ok:false,error:'bad_name'});
@@ -541,7 +683,7 @@ function doPost(e){
         if (!delSubj) return jsonOut({ok:false,error:'bad_subject'});
         subjects = subjects.filter(function(x){return x.id!==delSubj.id;});
         saveSubjects(subjects);
-        return jsonOut({ok:true, light:true, deletedSubjectId:delSubj.id});
+        return done_(body,{ok:true, light:true, deletedSubjectId:delSubj.id},'subject');
       }
       if (body.action==='adminSaveExam'){
         if (!subject) return jsonOut({ok:false,error:'bad_subject'});
@@ -565,12 +707,12 @@ function doPost(e){
         if (!subject || !exam) return jsonOut({ok:false,error:'bad_exam'});
         subject.exams = subject.exams.filter(function(x){return x.id!==exam.id;});
         saveSubjects(subjects);
-        return jsonOut(subjectPayload(subject, subject.exams[0]||null));
+        return done_(body, subjectPayload(subject, subject.exams[0]||null), 'subject');
       }
       if (body.action==='adminToggleLock'){
         if (!subject || !exam) return jsonOut({ok:false,error:'bad_exam'});
         exam.locked = !!body.locked; saveSubjects(subjects);
-        return jsonOut(subjectPayload(subject, exam));
+        return done_(body, subjectPayload(subject, exam), 'subject');
       }
       if (body.action==='setConfig'){
         if (!subject || !exam) return jsonOut({ok:false,error:'bad_exam'});
@@ -583,7 +725,7 @@ function doPost(e){
           cur.showAnswersMode = patch.showAnswers ? 'all' : 'none';
         if (patch.hasOwnProperty(subject.name)) exam.locked = !patch[subject.name];
         exam.config = cur; saveSubjects(subjects);
-        return jsonOut(subjectPayload(subject, exam, {config:cur}));
+        return done_(body, subjectPayload(subject, exam, {config:cur}), 'subject');
       }
       if (body.action==='adminSaveQuestion'){
         if (!subject || !exam) return jsonOut({ok:false,error:'bad_exam'});
@@ -600,7 +742,7 @@ function doPost(e){
         if (!subject || !exam) return jsonOut({ok:false,error:'bad_exam'});
         exam.questions = exam.questions.filter(function(x){return x.id!==body.questionId;});
         saveSubjects(subjects);
-        return jsonOut(subjectPayload(subject, exam));
+        return done_(body, subjectPayload(subject, exam), 'subject');
       }
       if (body.action==='adminImportQuestions'){
         if (!subject || !exam) return jsonOut({ok:false,error:'bad_exam'});
@@ -673,7 +815,9 @@ function doPost(e){
           examId:exam.id, examTitle:exam.title, examDate:exam.date||'',
           questions:exam.questions, answers:dState.answers, finished:dState.finished,
           correct:dState.correct, wrong:dState.wrong, percent:dState.percent,
-          total:(exam.questions||[]).length,
+          total:(exam.questions||[]).length, device:dState.device||'',
+          totalTime:speedOf_(dState.times).totalTime, avgTime:speedOf_(dState.times).avgTime,
+          times:dState.times||{},
           finishedAt:dState.finishedAt, attempts:dState.attempts||0, history:dState.history||[]});
       }
       // دانش‌آموزان
@@ -684,10 +828,10 @@ function doPost(e){
         var wantCode = String(body.code||'').trim(), newCode;
         if (wantCode){
           if (!/^\d{4}$/.test(wantCode)) return jsonOut({ok:false,error:'bad_code_format'});
-          if (students[wantCode]) return jsonOut({ok:false,error:'duplicate_code'});
+          if (students[wantCode]||codeTakenElsewhere_(wantCode)) return jsonOut({ok:false,error:'duplicate_code'});
           newCode = wantCode;
         } else {
-          newCode = newStudentCode(students);
+          do { newCode = newStudentCode(students); } while(newCode && codeTakenElsewhere_(newCode));
           if (!newCode) return jsonOut({ok:false,error:'no_code'});
         }
         students[newCode]=newName; saveStudents(students);
@@ -700,7 +844,7 @@ function doPost(e){
         if (!editName) return jsonOut({ok:false,error:'bad_name'});
         var editCode = String(body.newCode||targetCode).trim();
         if (!/^\d{4}$/.test(editCode)) return jsonOut({ok:false,error:'bad_code_format'});
-        if (editCode!==targetCode && students[editCode])
+        if (editCode!==targetCode && (students[editCode]||codeTakenElsewhere_(editCode)))
           return jsonOut({ok:false,error:'duplicate_code'});
         if (editCode!==targetCode){
           // کد عوض شد: وضعیت/نمره جاری، مجوز دیدن جواب‌ها و کدِ تاریخچه هم منتقل می‌شوند
@@ -721,7 +865,7 @@ function doPost(e){
           var hist = getHistory(), histChanged = false;
           for (var hi2=0;hi2<hist.length;hi2++)
             if (hist[hi2].code===targetCode){ hist[hi2].code = editCode; histChanged = true; }
-          if (histChanged) putChunked_('history_v1', hist);
+          if (histChanged) putChunked_(historyKey_(), hist);
           delete students[targetCode];
         }
         students[editCode]=editName; saveStudents(students);
@@ -760,7 +904,10 @@ function doPost(e){
     if (!exam2) return jsonOut({ok:false,error:'bad_exam'});
     var state = getState(subj2,exam2,code);
     if (body.action==='start'){
-      if (canRetake(exam2.config,name,state)){
+      if (exam2.locked && !canSeeAnswers(exam2.config,code))
+        return jsonOut({ok:false,error:'locked'});
+      if (body.device){ state.device=cleanDevice_(body.device); setState(subj2,exam2,code,state); }
+      if (!exam2.locked && canRetake(exam2.config,name,state)){
         state = {answers:{},finished:false,correct:null,wrong:null,percent:null,finishedAt:null,
                  attempts:state.attempts||0, history:state.history||[]};
         setState(subj2,exam2,code,state);
@@ -770,17 +917,22 @@ function doPost(e){
         examId:exam2.id, examTitle:exam2.title, examDate:exam2.date||'',
         questions:exam2.questions, answers:state.answers,
         config:configForStudent(exam2.config,code), finished:state.finished,
+        locked:!!exam2.locked, answersOnly:!!exam2.locked,
         attempts:sum.attempts, history:sum.history, canRetake:sum.canRetake,
         attemptsLeft:sum.attemptsLeft,
         result:state.finished?{correct:state.correct,wrong:state.wrong,percent:state.percent}:null});
     }
     if (body.action==='save'){
+      if (exam2.locked) return jsonOut({ok:false,error:'locked'});
       if (state.finished) return jsonOut({ok:false,error:'finished'});
       state.answers = body.answers||{};
+      if (body.device) state.device=cleanDevice_(body.device);
+      if (body.times) state.times=cleanTimes_(body.times);
       setState(subj2,exam2,code,state);
       return jsonOut({ok:true});
     }
     if (body.action==='finish'){
+      if (exam2.locked && !state.finished) return jsonOut({ok:false,error:'locked'});
       if (state.finished){
         var asum = examSummary(subj2,exam2,code,name);
         return jsonOut({ok:true, already:true, name:name,
@@ -789,17 +941,22 @@ function doPost(e){
           result:{correct:state.correct,wrong:state.wrong,percent:state.percent}});
       }
       state.answers = body.answers||{};
+      if (body.device) state.device=cleanDevice_(body.device);
+      if (body.times) state.times=cleanTimes_(body.times);
       state.correct = body.correct; state.wrong = body.wrong; state.percent = body.percent;
       state.finished = true; state.finishedAt = new Date().toISOString();
       state.attempts = (state.attempts||0)+1;
       if (!state.history) state.history=[];
-      state.history.push({percent:state.percent,correct:state.correct,wrong:state.wrong,finishedAt:state.finishedAt});
+      var spd2=speedOf_(state.times);
+      state.history.push({percent:state.percent,correct:state.correct,wrong:state.wrong,finishedAt:state.finishedAt,
+        device:state.device||'',totalTime:spd2.totalTime,avgTime:spd2.avgTime});
       setState(subj2,exam2,code,state);
       appendHistory({ id:uid_('h'), code:code, name:name,
         subjectId:subj2.id, subject:subj2.name,
         examId:exam2.id, examTitle:exam2.title, examDate:exam2.date||'',
         percent:state.percent, correct:state.correct, wrong:state.wrong,
-        total:(exam2.questions||[]).length, attempt:state.attempts, finishedAt:state.finishedAt });
+        total:(exam2.questions||[]).length, attempt:state.attempts, finishedAt:state.finishedAt,
+        device:state.device||'', totalTime:spd2.totalTime, avgTime:spd2.avgTime });
       var fsum = examSummary(subj2,exam2,code,name);
       return jsonOut({ok:true, name:name, config:configForStudent(exam2.config,code),
         attempts:fsum.attempts, history:fsum.history, canRetake:fsum.canRetake,
@@ -823,11 +980,16 @@ function doGet(e){
   // تأیید ذخیره با JSONP: پاسخ POST در مرورگر به‌خاطر ریدایرکت/CORS خوانده نمی‌شود،
   // ولی اسکریپت‌تگ GET از همان دامنه گوگل بدون CORS اجرا می‌شود.
   if (e.parameter.action==='adminCheck'){
-    if (normDigits_(e.parameter.key)!==TEACHER_KEY)
-      return jsonpOut_(e.parameter.callback, {ok:false,error:'forbidden'});
+    AUTH=authAdmin_(normDigits_(e.parameter.key));
+    if (!AUTH) return jsonpOut_(e.parameter.callback, {ok:false,error:'forbidden'});
+    TENANT_ID=AUTH.tenantId;
+    if (AUTH.role==='super' && e.parameter.t && e.parameter.t!=='main'){
+      var ts2=getTeachers();
+      for(var i2=0;i2<ts2.length;i2++) if(ts2[i2].id===e.parameter.t) TENANT_ID=ts2[i2].id;
+    }
     return jsonpOut_(e.parameter.callback, adminCheckPayload(getSubjects()));
   }
-  if (e.parameter.action==='results' && normDigits_(e.parameter.key)===TEACHER_KEY){
+  if (e.parameter.action==='results' && normDigits_(e.parameter.key)===masterKey_()){
     propPreload_();
     var subjects = getSubjects(), teach = getTeach();
     return jsonOut({ok:true, subjects:subjects, teach:teach, videos:flatVideos(teach),

@@ -6,8 +6,8 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <script>
-var APP_VERSION = "20261215110000";
-var APP_VERSION_LABEL = "نسخه ۹"; /* نمایش ساده برای معلم؛ هر دیپلوی یکی زیاد شود (نسخه ۹، ۱۰، ...) */
+var APP_VERSION = "20261216230000";
+var APP_VERSION_LABEL = "نسخه ۱۰"; /* نمایش ساده برای معلم؛ هر دیپلوی یکی زیاد شود (نسخه ۹، ۱۰، ...) */
 (function(){try{
 if(location.search&&window.history&&history.replaceState)history.replaceState(null,'',location.pathname);
 var xhr=new XMLHttpRequest();
@@ -56,9 +56,12 @@ xhr.send(null);
 <button class="tabbtn" data-tab="grades">📊 نمره‌ها</button>
 <button class="tabbtn" data-tab="teach">🎬 آموزش</button>
 <button class="tabbtn" data-tab="settings">⚙️ تنظیمات</button>
+<button class="tabbtn hidden" data-tab="teachers" id="teachers-tab-btn">👩‍🏫 معلم‌ها</button>
 <button class="tabbtn" id="logout-btn" style="background:#dc2626;color:#fff">🚪 خروج</button>
 <span class="app-version" style="color:#fde68a;font-weight:900;font-size:14px;align-self:center;padding:0 6px"></span>
 </div>
+<div id="tenant-bar" class="hidden" style="margin:10px 0"><label class="flabel">👑 مدیر اصلی — کلاس کدوم معلم رو می‌بینی؟</label>
+<select id="tenant-select" class="finput"></select></div>
 <div class="busybar" id="busybar">⏳ در حال انجام… چند ثانیه صبر کن</div><div id="toast"></div>
 <div class="card tabpane" data-pane="lessons">
 <h2>📚 درس‌ها</h2>
@@ -252,6 +255,24 @@ xhr.send(null);
 <div class="mlist" id="manage-tests"></div>
 </div>
 </div>
+<div class="card tabpane" data-pane="teachers">
+<h2>👩‍🏫 مدیریت معلم‌ها (فقط مدیر اصلی)</h2>
+<p class="sub" style="text-align:right;margin-bottom:14px">معلم جدید اضافه کن و کد ورودش رو بهش بده؛ با همون کد وارد همین پنل می‌شه و فقط کلاس خودش رو می‌بینه. از بالای صفحه هم می‌تونی کلاس هر معلم رو انتخاب کنی و همه‌چیزش رو ببینی و مدیریت کنی.</p>
+<div class="frow">
+<div><label class="flabel">نام معلم جدید</label><input type="text" id="teacher-name" placeholder="مثلاً خانم احمدی"></div>
+<div><label class="flabel">کد ورود (خالی = خودکار)</label><input type="text" id="teacher-key" placeholder="۴ تا ۱۰ رقم" inputmode="numeric" style="direction:ltr"></div>
+</div>
+<button class="btn" id="teacher-add">➕ اضافه کردن معلم</button>
+<div class="okmsg" id="teachers-ok"></div><div class="err" id="teachers-err"></div>
+<h2 style="margin-top:26px">معلم‌ها</h2>
+<div class="mlist" id="teachers-list"></div>
+<h2 style="margin-top:26px">🔑 عوض کردن کد مدیر اصلی (خودت)</h2>
+<div class="frow">
+<div><label class="flabel">کد جدید</label><input type="text" id="master-key-new" placeholder="۴ تا ۱۰ رقم" inputmode="numeric" style="direction:ltr"></div>
+<div><label class="flabel">تکرار کد جدید</label><input type="text" id="master-key-confirm" placeholder="دوباره بنویس" inputmode="numeric" style="direction:ltr"></div>
+</div>
+<button class="btn" id="master-key-save">💾 ذخیره کد جدید</button>
+</div>
 <div class="hidden" id="screen-share">
 <div class="card">
 <h2 id="share-title">🏆 نتیجه آزمون کلاس پنجم (ب)</h2>
@@ -319,6 +340,7 @@ if(f){this.add(c);return true;}this.remove(c);return false;};
 <script>
 var BACKEND_URL = "https://script.google.com/macros/s/AKfycbxug65Oyjrh-tPJhn_vG8vAvrNcCLSrIZmk5wS7PqCTMGj3qvVPe3CmtzLusCQcJIRk0Q/exec";
 var teacherKey = "", subjects = [], teach = { categories: [] }, students = [], history = [];
+var myRole="", teachersList=[], viewingTenant="main";
 var currentSubjectId = "", currentExamId = "", currentQuestionId = "";
 var currentTeachCatId = "", currentTeachVideoId = "";
 var parsedImport = null;
@@ -340,7 +362,7 @@ $("mute-btn").textContent = muted ? "🔇" : "🔊";
 $("mute-btn").addEventListener("click",function(){ ensureAudio(); muted=!muted; $("mute-btn").textContent=muted?"🔇":"🔊"; try{localStorage.setItem("quiz5_muted",muted?"1":"0");}catch(e){} if(!muted)sfx.blip(); });
 function showTab(name){
 var btns=document.querySelectorAll(".tabbtn"), panes=document.querySelectorAll(".tabpane"), i;
-for(i=0;i<btns.length;i++) btns[i].className="tabbtn"+(btns[i].getAttribute("data-tab")===name?" active":"");
+for(i=0;i<btns.length;i++) btns[i].className="tabbtn"+(btns[i].getAttribute("data-tab")===name?" active":"")+(btns[i].id==="teachers-tab-btn"&&myRole!=="super"?" hidden":"");
 for(i=0;i<panes.length;i++) panes[i].style.display=panes[i].getAttribute("data-pane")===name?"":"none";
 try{window.scrollTo(0,0);}catch(e){}
 }
@@ -357,7 +379,8 @@ var MUTATING={adminSaveSubject:1,adminDeleteSubject:1,adminSaveExam:1,adminDelet
 adminToggleLock:1,setConfig:1,adminSaveQuestion:1,adminDeleteQuestion:1,
 adminImportQuestions:1,adminSaveTeachCategory:1,adminDeleteTeachCategory:1,
 adminAddVideo:1,adminSaveVideo:1,adminDeleteVideo:1,
-addStudent:1,editStudent:1,deleteStudent:1};
+addStudent:1,editStudent:1,deleteStudent:1,
+adminAddTeacher:1,adminEditTeacher:1,adminDeleteTeacher:1,adminChangeMasterKey:1};
 var toastTimer=null;
 function showToast(msg){var t=$("toast");if(!t)return;t.textContent=msg;t.style.display="block";
 if(toastTimer)clearTimeout(toastTimer);
@@ -440,6 +463,15 @@ if(a.length!==b.length)return false;
 for(var i=0;i<a.length;i++)if(String(a[i])!==String(b[i]))return false;return true;}
 function verifyApplied(p,before,data){
 try{
+if(p.clientId&&data.clientIds&&data.clientIds.indexOf(p.clientId)!==-1)return true;
+if(p.action==="adminAddTeacher"||p.action==="adminEditTeacher"||p.action==="adminDeleteTeacher"){
+var tl=data.teachers||[];
+if(p.action==="adminAddTeacher")return tl.some(function(t){return t.name===p.name;});
+if(p.action==="adminDeleteTeacher")return !tl.some(function(t){return t.id===p.teacherId;});
+return tl.some(function(t){return t.id===p.teacherId&&
+(p.name==null||t.name===p.name)&&(p.disabled==null||!!t.disabled===!!p.disabled)&&
+(!p.teacherKey||t.key===p.teacherKey);});}
+if(p.action==="adminChangeMasterKey")return !!(data&&data.ok);
 var subs=data.checkSubjects||data.subjects||[],sub=findSubIn(subs,p.subjectId);
 var bSub=findSubIn(before.subjects,p.subjectId);
 var ex=sub?findExamInSub(sub,p.examId):null;
@@ -583,7 +615,7 @@ script.charset="utf-8";
 script.onerror=function(){done(reject,{ambiguous:true,reason:"jsonp-network"});};
 script.onload=function(){/* callback قبل از load اجرا می‌شود؛ load بدون callback یعنی پاسخ JSONP نبوده */
 setTimeout(function(){done(reject,{ambiguous:true,reason:"jsonp-nocallback"});},300);};
-script.src=BACKEND_URL+"?action=adminCheck&key="+encodeURIComponent(teacherKey)+
+script.src=BACKEND_URL+"?action=adminCheck&key="+encodeURIComponent(teacherKey)+"&t="+encodeURIComponent(viewingTenant)+
 "&callback="+encodeURIComponent(name)+"&_="+Date.now();
 (document.head||document.documentElement).appendChild(script);
 });
@@ -595,7 +627,7 @@ var xhr,settled=false;
 var hard=setTimeout(function(){try{if(xhr)xhr.abort();}catch(e){}done(reject,{ambiguous:true,reason:"get-timeout"});},timeoutMs||15000);
 function done(fn,val){if(settled)return;settled=true;clearTimeout(hard);fn(val);}
 try{xhr=new XMLHttpRequest();}catch(e){done(reject,{ambiguous:true,reason:"xhr"});return;}
-xhr.open("GET",BACKEND_URL+"?action=adminCheck&key="+encodeURIComponent(teacherKey)+"&_="+Date.now(),true);
+xhr.open("GET",BACKEND_URL+"?action=adminCheck&key="+encodeURIComponent(teacherKey)+"&t="+encodeURIComponent(viewingTenant)+"&_="+Date.now(),true);
 try{xhr.timeout=timeoutMs||15000;}catch(e){}
 xhr.onreadystatechange=function(){
 if(xhr.readyState!==4)return;
@@ -629,14 +661,14 @@ jsonpCheck(total).then(ok,bad);
 getCheck(total).then(ok,bad);
 });
 }
-return rawPost({action:"adminData",key:teacherKey,
+return rawPost({action:"adminData",key:teacherKey,tenantId:viewingTenant,
 subjectId:(p.subjectId&&String(p.subjectId).indexOf("tmp-")!==0)?p.subjectId:currentSubjectId,
 examId:(p.examId&&String(p.examId).indexOf("tmp-")!==0)?p.examId:""},timeoutMs||12000,{silent:!!silent});
 }
 function verifyWithRefetch(p,before,deadline){
 /* پاسخ ذخیره ممکن است گم شود ولی خود تغییر دیر روی سرور بنشیند؛
 تا ۴۵ ثانیه adminCheck را می‌خوانیم و فقط بعد از آن خطا می‌دهیم. */
-if(!deadline||deadline<1000000000000)deadline=Date.now()+45000;
+if(!deadline||deadline<1000000000000)deadline=Date.now()+90000;
 function attempt(){
 var remain=deadline-Date.now();
 if(remain<=0)return Promise.resolve(null);
@@ -653,6 +685,8 @@ return delayMs(Math.min(2000,Math.max(0,deadline-Date.now()))).then(attempt);
 return delayMs(Math.min(600,Math.max(0,deadline-Date.now()))).then(attempt);
 }
 function post(payload){
+if(myRole==="super"&&viewingTenant&&viewingTenant!=="main"&&payload.tenantId===undefined)
+payload.tenantId=viewingTenant;
 if(!MUTATING[payload.action]){
 return rawPost(payload,60000).then(function(d){
 if(d&&d.error==="busy")return delayMs(3000).then(function(){return rawPost(payload,60000);});
@@ -677,11 +711,11 @@ if(deadlineTimer)clearTimeout(deadlineTimer);busyReset();fn(val);abortMain();}
 یا بررسی سبک ثبت‌شدن روی سرور را نشان می‌دهد. ثبت ممکن است تا حدود
 طول بکشد، پس تا ۴۵ ثانیه adminCheck را می‌خوانیم
 و فقط بعد از آن خطا می‌دهیم، نه موفقیت الکی و نه خطای زودهنگام. */
-var confirmDeadline=Date.now()+45000;
+var confirmDeadline=Date.now()+90000;
 deadlineTimer=setTimeout(function(){
 if(settled)return;
 restoreState(before);finish(reject,{ambiguous:true,reason:"unverified"});
-},45000);
+},90000);
 function recovered(d){d._recovered=true;showToast("انجام شد ✅");finish(resolve,d);}
 function poll(attempt){
 if(settled||Date.now()>=confirmDeadline)return;
@@ -795,6 +829,10 @@ return {code:st.code,name:st.name,results:res||{}};
 });
 }
 if(data.history)history=data.history;
+if(data.role)myRole=data.role;
+if(data.teachers)teachersList=data.teachers;
+if(data.tenantId&&myRole==="super")viewingTenant=data.tenantId;
+renderTeachers();
 if(data.subjectId)currentSubjectId=data.subjectId;
 var sub=curSubject();
 if(sub)currentSubjectId=sub.id;else currentSubjectId="";
@@ -830,8 +868,70 @@ showErr("login-err","اتصال به سرور برقرار نشد 😕");
 });
 }
 $("login-btn").addEventListener("click",login);
+$("tenant-select").addEventListener("change",function(){
+viewingTenant=this.value;currentSubjectId="";currentExamId="";sfx.blip();refreshAll();});
+$("teacher-add").addEventListener("click",function(){
+var name=$("teacher-name").value.trim(),k=faDigitsToEn($("teacher-key").value.trim());
+if(!name){showErr("teachers-err","نام معلم رو بنویس.");return;}
+hideErr("teachers-err");
+post({action:"adminAddTeacher",key:teacherKey,tenantId:"main",name:name,teacherKey:k})
+.then(function(d){if(d&&d.ok){$("teacher-name").value="";$("teacher-key").value="";
+showOk("teachers-ok","معلم اضافه شد 🎉 کد ورودش تو لیست پایینه، بهش بده.");applyData(d,true);}
+else showErr("teachers-err","نشد 😕 کد تکراری یا نامعتبره (۴ تا ۱۰ رقم).");})
+.catch(function(){showErr("teachers-err","سرور جواب نداد 😕 دوباره بزن");});});
+$("master-key-save").addEventListener("click",function(){
+var nk=faDigitsToEn($("master-key-new").value.trim()),ck=faDigitsToEn($("master-key-confirm").value.trim());
+if(!/^\d{4,10}$/.test(nk)){showErr("teachers-err","کد جدید باید ۴ تا ۱۰ رقم باشه.");return;}
+if(nk!==ck){showErr("teachers-err","کد جدید و تکرارش یکی نیستن.");return;}
+if(!confirm("کد مدیر اصلی عوض بشه؟ کد قبلی دیگه کار نمی‌کنه."))return;
+hideErr("teachers-err");
+post({action:"adminChangeMasterKey",key:teacherKey,tenantId:"main",newKey:nk,confirmKey:ck})
+.then(function(d){if(d&&d.ok){teacherKey=nk;
+try{localStorage.setItem("quiz5_teacher_key",nk);}catch(e){}
+$("master-key-new").value="";$("master-key-confirm").value="";
+showOk("teachers-ok","کدت عوض شد ✅ از این به بعد با کد جدید وارد شو.");}
+else showErr("teachers-err","نشد 😕");})
+.catch(function(){showErr("teachers-err","سرور جواب نداد 😕 دوباره بزن");});});
 $("key-input").addEventListener("keydown",function(e){ if(e.key==="Enter"||e.keyCode===13) login(); });
 $("refresh-btn").addEventListener("click",function(){ sfx.blip(); refreshAll(); });
+function renderTeachers(){
+var isSuper=myRole==="super";
+var btn=$("teachers-tab-btn");if(btn)btn.classList.toggle("hidden",!isSuper);
+var bar=$("tenant-bar");if(bar)bar.classList.toggle("hidden",!isSuper);
+if(!isSuper)return;
+var sel=$("tenant-select");
+if(sel){var cur=viewingTenant;sel.innerHTML="";
+var o0=document.createElement("option");o0.value="main";o0.textContent="👑 کلاس خودم (مدیر اصلی)";sel.appendChild(o0);
+teachersList.forEach(function(t){var o=document.createElement("option");o.value=t.id;
+o.textContent="👩‍🏫 "+t.name+(t.disabled?" (غیرفعال)":"");sel.appendChild(o);});
+sel.value=cur;}
+var list=$("teachers-list");if(!list)return;list.innerHTML="";
+if(!teachersList.length)list.innerHTML='<p class="summary">هنوز معلمی اضافه نکردی.</p>';
+teachersList.forEach(function(t){
+var row=document.createElement("div");row.className="mrow";
+row.innerHTML='<span class="mname"></span><span class="mcode"></span>';
+row.childNodes[0].textContent=t.name+(t.disabled?" ⛔ غیرفعال":"");
+row.childNodes[1].textContent="کد ورود: "+t.key;
+var bEdit=document.createElement("button");bEdit.className="mbtn edit";bEdit.textContent="✏️ ویرایش/کد جدید";
+bEdit.addEventListener("click",function(){
+var nm=prompt("نام معلم:",t.name);if(nm===null)return;
+var nk=prompt("کد ورود جدید (خالی بذار تا همون قبلی بمونه):","");
+var payload={action:"adminEditTeacher",key:teacherKey,tenantId:"main",teacherId:t.id,name:nm.trim()||t.name};
+if(nk&&nk.trim())payload.teacherKey=faDigitsToEn(nk.trim());
+post(payload).then(function(d){if(d&&d.ok){showOk("teachers-ok","ذخیره شد ✅");applyData(d,true);}else showErr("teachers-err","نشد 😕 کد تکراری یا نامعتبره.");})
+.catch(function(){showErr("teachers-err","سرور جواب نداد 😕 دوباره بزن");});});
+var bDis=document.createElement("button");bDis.className="mbtn";bDis.textContent=t.disabled?"✅ فعال کن":"⛔ غیرفعال کن";
+bDis.addEventListener("click",function(){
+post({action:"adminEditTeacher",key:teacherKey,tenantId:"main",teacherId:t.id,disabled:!t.disabled})
+.then(function(d){if(d&&d.ok)applyData(d,true);});});
+var bDel=document.createElement("button");bDel.className="mbtn del";bDel.textContent="🗑️ حذف";
+bDel.addEventListener("click",function(){
+if(!confirm("معلم «"+t.name+"» و همه کلاسش (دانش‌آموزا، درسا، نمره‌ها) حذف بشه؟"))return;
+post({action:"adminDeleteTeacher",key:teacherKey,tenantId:"main",teacherId:t.id})
+.then(function(d){if(d&&d.ok){if(viewingTenant===t.id)viewingTenant="main";applyData(d,true);refreshAll();}});});
+row.appendChild(bEdit);row.appendChild(bDis);row.appendChild(bDel);
+list.appendChild(row);});
+}
 function renderAll(){
 renderSelectors();
 renderSubjects(); renderExams(); renderQuestions(); renderSettings();
@@ -1379,6 +1479,8 @@ html+='<div class="rev-item"><div class="rev-q">'+esc(c.sub.icon||"")+" "+esc(c.
 if(r.finished){done++;var best=bestCorrect(r);sumBest+=best||0;sumTotal+=total;
 html+='<div class="rev-correct">✅ بالاترین نمره: '+fa(best)+" درست از "+fa(total)+"</div>";
 attemptList(r).forEach(function(a,i){html+='<div class="rev-mine">📈 '+fa(i+1)+"مین بار: "+fa(a.correct)+" درست، "+fa(a.wrong!=null?a.wrong:total-a.correct)+" غلط"+(a.finishedAt?" — 📅 "+esc(fmtDate(a.finishedAt)):"")+"</div>";});
+if(r.device)html+='<div class="rev-mine">📱 گوشی: '+esc(r.device)+"</div>";
+if(r.avgTime!=null)html+='<div class="rev-mine">⏱️ سرعت: میانگین هر سؤال '+fa(r.avgTime)+" ثانیه"+(r.totalTime!=null?" — کل آزمون "+fa(r.totalTime)+" ثانیه":"")+(r.avgTime<3?" ⚠️ خیلی سریع زده!":"")+"</div>";
 html+='<button class="detail-btn" data-code="'+esc(st.code)+'" data-subject="'+esc(c.sub.id)+'" data-exam="'+esc(c.exam.id)+'">دیدن جواب‌ها 👀</button>';
 }else if(r.answered>0)html+='<div class="rev-mine">▶️ وسط آزمونه: '+fa(r.answered)+" از "+fa(total)+" سؤال</div>";
 else html+='<div class="rev-mine">— هنوز این آزمون رو نداده</div>';
@@ -1410,6 +1512,8 @@ renderDetail(d);
 function renderDetail(d){
 $("detail-title").textContent="👀 جواب‌های "+d.name+" — "+d.subject;
 var sum=(d.subject||"")+" — "+(d.examTitle||"")+(d.examDate?" (📅 "+d.examDate+")":"");
+if(d.device) sum+=" — 📱 گوشی: "+d.device;
+if(d.avgTime!=null) sum+=" — ⏱️ میانگین هر سؤال "+fa(d.avgTime)+" ثانیه"+(d.totalTime!=null?" (کل: "+fa(d.totalTime)+" ثانیه)":"")+(d.avgTime<3?" ⚠️ خیلی سریع!":"");
 if(d.finished) sum+=" — ✅ "+(attemptList(d).length>1?"بالاترین نمره: ":"")+fa(bestCorrect(d))+" درست از "+fa(d.total||(d.questions||[]).length)+
 "، ❌ "+fa(d.wrong)+" غلط"+(d.finishedAt?" — 📅 تاریخ نمره: "+fmtDate(d.finishedAt):"");
 else sum+=" — هنوز تموم نشده";
